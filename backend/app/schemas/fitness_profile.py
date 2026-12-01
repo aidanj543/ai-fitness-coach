@@ -1,25 +1,29 @@
 from pydantic import BaseModel, Field
 from typing import Literal
 
+FitnessGoal = Literal[
+    "build_muscle",
+    "lose_fat",
+    "improve_endurance",
+    "general_fitness"
+]
+
+ExperienceLevel = Literal[
+    "beginner",
+    "intermediate",
+    "advanced"
+]
+
 
 class FitnessProfileCreate(BaseModel):
 
-    fitness_goal: str = Literal[
-        "build_muscle",
-        "lose_fat",
-        "improve_endurance",
-        "general_fitness"
-    ]
+    fitness_goal: FitnessGoal
 
-    experience_level: str = Literal[
-        "beginner",
-        "intermediate",
-        "advanced"
-    ]
+    experience_level: ExperienceLevel
 
     days_per_week: int = Field(ge=1, le=7)
 
-    session_minutes: int = Field(gt=0)
+    session_minutes: int = Field(ge=1, le=300)
 
     equipment_available: list[str] = Field(default_factory=list)
 
