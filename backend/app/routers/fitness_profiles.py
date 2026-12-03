@@ -16,7 +16,7 @@ from app.schemas.fitness_profile import (
 )
 
 router = APIRouter(
-    prefix = "/fitness_profiles",
+    prefix = "/fitness-profiles",
     tags = ["Fitness Profiles"],
 )
 
@@ -65,4 +65,26 @@ def create_fitness_profile(
         raise
 
     db.refresh(profile)
+    return profile
+
+
+@router.get(
+    "/me",
+    response_model=FitnessProfileResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_my_fitness_profile(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    profile = db.scalar(
+        select(FitnessProfile).where(FitnessProfile.user_id == current_user.id)
+    )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Fitness profile not found",
+        )
+
     return profile
