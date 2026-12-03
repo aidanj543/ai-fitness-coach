@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
+from app.routers.fitness_profiles import router as fitness_profiles_router
 
 app = FastAPI(
     title="AI Fitness Coach API",
@@ -19,7 +20,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(users_router)
-
+app.include_router(fitness_profiles_router)
 @app.get("/health")
 def health_check():
     return {
