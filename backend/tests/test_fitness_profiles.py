@@ -410,3 +410,313 @@ def test_get_my_fitness_profile_without_jwt(client_and_session):
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_patch_fitness_profile_single_field(client_and_session):
+    client, _ = client_and_session
+
+    credentials = {
+        "email": "patchsingle@example.com",
+        "password": "ExamplePassword123!",
+    }
+
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+
+    created = client.post(
+        "/fitness-profiles",
+        json=profile_data,
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    response = client.patch(
+        "/fitness-profiles/me",
+        json={"days_per_week": 5},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["days_per_week"] == 5
+    assert data["fitness_goal"] == "build_muscle"
+    assert data["experience_level"] == "beginner"
+    assert data["session_minutes"] == 45
+    assert data["equipment_available"] == ["dumbbells"]
+
+    # Confirm the update persisted.
+    get_response = client.get(
+        "/fitness-profiles/me",
+        headers=headers,
+    )
+
+    assert get_response.status_code == 200
+    assert get_response.json()["days_per_week"] == 5
+
+
+def test_patch_fitness_profile_multiple_fields(client_and_session):
+    client, _ = client_and_session
+
+    credentials = {
+        "email": "patchmultiple@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+    created = client.post("/fitness-profiles", json=profile_data, headers=headers)
+    assert created.status_code == 201
+
+    updates = {"days_per_week": 5, "session_minutes": 60}
+    expected = {**profile_data, **updates}
+    response = client.patch("/fitness-profiles/me", json=updates, headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert {field: data[field] for field in expected} == expected
+
+    get_response = client.get("/fitness-profiles/me", headers=headers)
+    assert get_response.status_code == 200
+    persisted = get_response.json()
+    assert {field: persisted[field] for field in expected} == expected
+
+
+def test_patch_fitness_profile_empty_payload(client_and_session):
+    client, _ = client_and_session
+
+    credentials = {
+        "email": "patchempty@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+    created = client.post("/fitness-profiles", json=profile_data, headers=headers)
+    assert created.status_code == 201
+    original = created.json()
+
+    response = client.patch("/fitness-profiles/me", json={}, headers=headers)
+    assert response.status_code == 200
+    assert response.json() == original
+
+    get_response = client.get("/fitness-profiles/me", headers=headers)
+    assert get_response.status_code == 200
+    assert get_response.json() == original
+
+
+def test_patch_fitness_profile_rejects_explicit_null(client_and_session):
+    client, _ = client_and_session
+    credentials = {
+        "email": "patchnull@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+    created = client.post("/fitness-profiles", json=profile_data, headers=headers)
+    assert created.status_code == 201
+
+    for field in profile_data:
+        response = client.patch(
+            "/fitness-profiles/me",
+            json={field: None},
+            headers=headers,
+        )
+        assert response.status_code == 422, response.text
+
+
+def test_patch_fitness_profile_rejects_invalid_days_per_week(client_and_session):
+    client, _ = client_and_session
+    credentials = {
+        "email": "patchdays@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+    created = client.post("/fitness-profiles", json=profile_data, headers=headers)
+    assert created.status_code == 201
+
+    for days_per_week in (0, 8):
+        response = client.patch(
+            "/fitness-profiles/me",
+            json={"days_per_week": days_per_week},
+            headers=headers,
+        )
+        assert response.status_code == 422, response.text
+
+
+def test_patch_fitness_profile_rejects_invalid_session_minutes(client_and_session):
+    client, _ = client_and_session
+    credentials = {
+        "email": "patchduration@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    profile_data = {
+        "fitness_goal": "build_muscle",
+        "experience_level": "beginner",
+        "days_per_week": 3,
+        "session_minutes": 45,
+        "equipment_available": ["dumbbells"],
+    }
+    created = client.post("/fitness-profiles", json=profile_data, headers=headers)
+    assert created.status_code == 201
+
+    for session_minutes in (0, 301):
+        response = client.patch(
+            "/fitness-profiles/me",
+            json={"session_minutes": session_minutes},
+            headers=headers,
+        )
+        assert response.status_code == 422, response.text
+
+
+def test_patch_fitness_profile_returns_404_when_profile_is_missing(client_and_session):
+    client, _ = client_and_session
+    credentials = {
+        "email": "patchmissing@example.com",
+        "password": "ExamplePassword123!",
+    }
+    registration = client.post("/auth/register", json=credentials)
+    assert registration.status_code == 201
+
+    login = client.post("/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.patch(
+        "/fitness-profiles/me",
+        json={"days_per_week": 3},
+        headers=headers,
+    )
+    assert response.status_code == 404, response.text
+    assert response.json() == {"detail": "Fitness profile not found"}
+
+
+def test_patch_fitness_profile_without_jwt(client_and_session):
+    client, _ = client_and_session
+
+    response = client.patch("/fitness-profiles/me", json={"days_per_week": 3})
+
+    assert response.status_code == 401, response.text
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_patch_fitness_profile_user_isolation(client_and_session):
+    client, _ = client_and_session
+    user_a = {
+        "email": "patchusera@example.com",
+        "password": "ExamplePassword123!",
+    }
+    user_b = {
+        "email": "patchuserb@example.com",
+        "password": "ExamplePassword123!",
+    }
+
+    auth_headers = []
+    for user in (user_a, user_b):
+        registration = client.post("/auth/register", json=user)
+        assert registration.status_code == 201
+        login = client.post("/auth/login", json=user)
+        assert login.status_code == 200
+        auth_headers.append({"Authorization": f"Bearer {login.json()['access_token']}"})
+    headers_a, headers_b = auth_headers
+
+    created = client.post(
+        "/fitness-profiles",
+        json={
+            "fitness_goal": "build_muscle",
+            "experience_level": "beginner",
+            "days_per_week": 3,
+            "session_minutes": 45,
+            "equipment_available": ["dumbbells"],
+        },
+        headers=headers_b,
+    )
+    assert created.status_code == 201
+
+    response = client.patch(
+        "/fitness-profiles/me",
+        json={"days_per_week": 4},
+        headers=headers_a,
+    )
+    assert response.status_code == 404, response.text
+    assert response.json() == {"detail": "Fitness profile not found"}
+
+    owner_profile = client.get(
+        "/fitness-profiles/me",
+        headers=headers_b,
+    )
+    assert owner_profile.status_code == 200
+    assert owner_profile.json() == created.json()
