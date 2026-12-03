@@ -1,4 +1,4 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
@@ -30,8 +30,12 @@ def workout_plan_payload():
 @pytest.fixture
 def workout_plan_owner(client_and_session):
     client, _ = client_and_session
+    return register_and_login(client, "workoutplanowner@example.com")
+
+
+def register_and_login(client, email):
     credentials = {
-        "email": "workoutplanowner@example.com",
+        "email": email,
         "password": "ExamplePassword123!",
     }
     registration = client.post("/auth/register", json=credentials)
@@ -166,3 +170,118 @@ def test_create_workout_plan_rejects_another_users_id(
     error, = response.json()["detail"]
     assert error["loc"] == ["body", "user_id"]
     assert error["type"] == "extra_forbidden"
+
+
+def create_plan(client, headers, payload):
+    response = client.post("/workout-plans", json=payload, headers=headers)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_list_workout_plans_when_empty(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get("/workout-plans", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def test_list_two_workout_plans(
+    client_and_session, workout_plan_owner, workout_plan_payload
+):
+    client, _ = client_and_session
+    user_id, headers = workout_plan_owner
+    first = create_plan(client, headers, workout_plan_payload)
+    second = create_plan(
+        client, headers, {**workout_plan_payload, "workout_title": "Second leg day"}
+    )
+
+    response = client.get("/workout-plans", headers=headers)
+
+    assert response.status_code == 200, response.text
+    plans = response.json()
+    assert len(plans) == 2
+    assert {plan["id"] for plan in plans} == {first["id"], second["id"]}
+    assert all(plan["user_id"] == user_id for plan in plans)
+
+
+@pytest.mark.parametrize("endpoint", ["list", "detail"])
+def test_get_workout_plan_includes_ordered_exercises(
+    client_and_session, workout_plan_owner, workout_plan_payload, endpoint
+):
+    client, _ = client_and_session
+    user_id, headers = workout_plan_owner
+    expected_exercises = workout_plan_payload["planned_exercises"]
+    unordered_payload = {**workout_plan_payload, "planned_exercises": expected_exercises[::-1]}
+    created = create_plan(client, headers, unordered_payload)
+    path = "/workout-plans" if endpoint == "list" else f"/workout-plans/{created['id']}"
+
+    response = client.get(path, headers=headers)
+
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    if endpoint == "list":
+        plan, = plan
+    assert plan["id"] == created["id"]
+    assert plan["user_id"] == user_id
+    assert plan["workout_title"] == workout_plan_payload["workout_title"]
+    exercises = plan["planned_exercises"]
+    assert all(exercise["workout_plan_id"] == plan["id"] for exercise in exercises)
+    assert [
+        {field: exercise[field] for field in expected_exercises[0]}
+        for exercise in exercises
+    ] == expected_exercises
+
+
+def test_workout_plan_get_endpoints_enforce_ownership(
+    client_and_session, workout_plan_owner, workout_plan_payload
+):
+    client, _ = client_and_session
+    _, owner_headers = workout_plan_owner
+    _, other_headers = register_and_login(client, "workoutplanreader@example.com")
+    owner_plan = create_plan(client, owner_headers, workout_plan_payload)
+    other_plan = create_plan(client, other_headers, workout_plan_payload)
+
+    for headers, own_plan, foreign_plan in (
+        (owner_headers, owner_plan, other_plan),
+        (other_headers, other_plan, owner_plan),
+    ):
+        response = client.get("/workout-plans", headers=headers)
+        assert response.status_code == 200, response.text
+        assert [plan["id"] for plan in response.json()] == [own_plan["id"]]
+
+        response = client.get(f"/workout-plans/{foreign_plan['id']}", headers=headers)
+        assert response.status_code == 404, response.text
+
+
+@pytest.mark.parametrize(
+    ("plan_id", "expected_status"),
+    [
+        pytest.param(str(uuid4()), 404, id="nonexistent-uuid"),
+        pytest.param("invalid-uuid", 422, id="invalid-uuid"),
+    ],
+)
+def test_get_workout_plan_rejects_unknown_or_invalid_id(
+    client_and_session, workout_plan_owner, plan_id, expected_status
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get(f"/workout-plans/{plan_id}", headers=headers)
+
+    assert response.status_code == expected_status, response.text
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/workout-plans", f"/workout-plans/{uuid4()}"],
+    ids=["list", "detail"],
+)
+def test_get_workout_plans_without_jwt(client_and_session, path):
+    client, _ = client_and_session
+
+    response = client.get(path)
+
+    assert response.status_code == 401, response.text

@@ -1,8 +1,10 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
@@ -52,4 +54,45 @@ def create_workout_plan(
         raise
 
     db.refresh(plan, attribute_names=["planned_exercises"])
+    return plan
+
+
+@router.get(
+    "",
+    response_model=list[WorkoutPlanResponse],
+    status_code=status.HTTP_200_OK,
+)
+def list_my_workout_plans(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    query = (
+        select(WorkoutPlan)
+        .where(WorkoutPlan.user_id == current_user.id)
+        .options(selectinload(WorkoutPlan.planned_exercises))
+        .order_by(WorkoutPlan.created_at.desc(), WorkoutPlan.id)
+    )
+    return db.scalars(query).all()
+
+
+@router.get(
+    "/{plan_id}",
+    response_model=WorkoutPlanResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_my_workout_plan(
+    plan_id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    plan = db.scalar(
+        select(WorkoutPlan)
+        .where(WorkoutPlan.id == plan_id, WorkoutPlan.user_id == current_user.id)
+        .options(selectinload(WorkoutPlan.planned_exercises))
+    )
+    if plan is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workout plan not found",
+        )
     return plan
