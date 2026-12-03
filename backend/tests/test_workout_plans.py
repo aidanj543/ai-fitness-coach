@@ -74,6 +74,23 @@ def test_create_workout_plan_persists_two_exercises(
     ]
 
 
+def test_create_workout_plan_returns_exercises_in_order(
+    client_and_session, workout_plan_owner, workout_plan_payload
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    workout_plan_payload["planned_exercises"].reverse()
+
+    response = client.post("/workout-plans", json=workout_plan_payload, headers=headers)
+
+    assert response.status_code == 201, response.text
+    exercises = response.json()["planned_exercises"]
+    assert [(exercise["exercise_order"], exercise["exercise_name"]) for exercise in exercises] == [
+        (1, "Squat"),
+        (2, "Lunge"),
+    ]
+
+
 def test_create_workout_plan_without_jwt(client_and_session, workout_plan_payload):
     client, _ = client_and_session
 
