@@ -13,6 +13,7 @@ from app.models.fitness_profile import FitnessProfile
 from app.schemas.fitness_profile import (
     FitnessProfileCreate,
     FitnessProfileResponse,
+    FitnessProfileUpdate,
 )
 
 router = APIRouter(
@@ -88,3 +89,15 @@ def get_my_fitness_profile(
         )
 
     return profile
+
+
+@router.patch(
+    "/me",
+    response_model=FitnessProfileResponse,
+)
+def update_my_fitness_profile(
+    payload: FitnessProfileUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    pass
