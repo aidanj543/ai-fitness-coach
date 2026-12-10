@@ -218,7 +218,17 @@ export default function DashboardPage() {
       <section aria-labelledby="saved-workouts-heading">
         <h3 id="saved-workouts-heading">Saved Workouts</h3>
         {loadingWorkouts && <p role="status">Loading saved workouts…</p>}
-        {!loadingWorkouts && workoutListError && <p role="alert">{workoutListError}</p>}
+        {!loadingWorkouts && workoutListError && (
+          <>
+            <p role="alert">{workoutListError}</p>
+            <button
+              type="button"
+              onClick={() => setWorkoutListRevision((revision) => revision + 1)}
+            >
+              Retry loading saved workouts
+            </button>
+          </>
+        )}
         <div hidden={loadingWorkouts || Boolean(workoutListError)}>
           <WorkoutList workouts={savedWorkouts} />
         </div>
