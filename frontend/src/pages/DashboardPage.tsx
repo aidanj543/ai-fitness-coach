@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import WorkoutCard from "../components/workouts/WorkoutCard";
+import WorkoutList from "../components/workouts/WorkoutList";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
@@ -216,21 +217,11 @@ export default function DashboardPage() {
       )}
       <section aria-labelledby="saved-workouts-heading">
         <h3 id="saved-workouts-heading">Saved Workouts</h3>
-        {loadingWorkouts ? (
-          <p role="status">Loading saved workouts…</p>
-        ) : workoutListError ? (
-          <p role="alert">{workoutListError}</p>
-        ) : savedWorkouts.length === 0 ? (
-          <p>You don’t have any saved workouts yet.</p>
-        ) : (
-          savedWorkouts.map((workout) => (
-            <div key={workout.id}>
-              <WorkoutCard workout={workout} />
-
-              <Link to={`/workouts/${workout.id}`}>View Workout Details</Link>
-            </div>
-          ))
-        )}
+        {loadingWorkouts && <p role="status">Loading saved workouts…</p>}
+        {!loadingWorkouts && workoutListError && <p role="alert">{workoutListError}</p>}
+        <div hidden={loadingWorkouts || Boolean(workoutListError)}>
+          <WorkoutList workouts={savedWorkouts} />
+        </div>
       </section>
       <button type="button" onClick={logout}>
         Log Out
