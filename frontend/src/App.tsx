@@ -19,7 +19,12 @@ function App() {
           isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
         }
       />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />
+        }
+      />
       <Route
         path="/dashboard"
         element={
