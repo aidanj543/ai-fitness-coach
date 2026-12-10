@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import WorkoutCard from "../components/workouts/WorkoutCard";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
@@ -127,13 +128,12 @@ export default function DashboardPage() {
             </button>
             {generationError && <p role="alert">{generationError}</p>}
             {generatedWorkout && (
-              <section aria-labelledby="generated-workout-title">
-                <h3 id="generated-workout-title">{generatedWorkout.workout_title}</h3>
+              <section aria-label="Generated workout">
                 <p role="status">
-                  {generatedWorkout.planned_exercises.length}{" "}
-                  {generatedWorkout.planned_exercises.length === 1 ? "exercise" : "exercises"}{" "}
-                  generated and saved successfully.
+                  Your workout was generated and saved successfully!
                 </p>
+
+                <WorkoutCard workout={generatedWorkout} />
               </section>
             )}
           </div>
