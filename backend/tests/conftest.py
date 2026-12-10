@@ -63,3 +63,27 @@ def client_and_session():
 
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def register_and_login(client_and_session):
+    client, _ = client_and_session
+
+    def register(email):
+        credentials = {"email": email, "password": "ExamplePassword123!"}
+        registration = client.post("/auth/register", json=credentials)
+        assert registration.status_code == 201, registration.text
+
+        login = client.post("/auth/login", json=credentials)
+        assert login.status_code == 200, login.text
+
+        return registration.json()["id"], {
+            "Authorization": f"Bearer {login.json()['access_token']}",
+        }
+
+    return register
+
+
+@pytest.fixture
+def workout_plan_owner(register_and_login):
+    return register_and_login("workoutplanowner@example.com")
