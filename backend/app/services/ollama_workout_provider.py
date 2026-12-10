@@ -1,5 +1,9 @@
 
-from ollama import Client
+from collections.abc import Mapping, Set
+import json
+
+from httpx import RequestError
+from ollama import Client, ResponseError
 from pydantic import ValidationError
 
 from app.schemas.ai_workout import (
@@ -17,9 +21,12 @@ class OllamaWorkoutProvider:
         self,
         client: Client,
         model: str = "qwen3:4b",
+        *,
+        exercise_catalog: Mapping[str, Set[str]] | None = None,
     ):
         self.client = client
         self.model = model
+        self.exercise_catalog = exercise_catalog
 
     def generate_workout(
         self,
@@ -36,6 +43,16 @@ class OllamaWorkoutProvider:
             "and reps. List exercises in execution order and number them "
             "consecutively starting at 1."
         )
+        if self.exercise_catalog is not None:
+            available = {equipment.casefold() for equipment in context.equipment_available}
+            allowed_exercises = [
+                name for name, required in self.exercise_catalog.items()
+                if all(equipment.casefold() in available for equipment in required)
+            ]
+            instructions += (
+                " Use only these exact exercise names: "
+                f"{json.dumps(allowed_exercises)}."
+            )
 
         try:
             response = self.client.chat(
@@ -55,6 +72,8 @@ class OllamaWorkoutProvider:
             )
         except ConnectionError as exc:
             raise WorkoutGenerationError("Could not connect to Ollama.") from exc
+        except (RequestError, ResponseError) as exc:
+            raise WorkoutGenerationError("Ollama could not generate a workout.") from exc
 
         content = response.message.content
 
