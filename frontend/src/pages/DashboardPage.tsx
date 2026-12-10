@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import WorkoutCard from "../components/workouts/WorkoutCard";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
@@ -21,9 +21,11 @@ function formatProfileLabel(value: string) {
 
 export default function DashboardPage() {
   const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [generating, setGenerating] = useState(false);
+  const generationInProgress = useRef(false);
   const [generatedWorkout, setGeneratedWorkout] =
     useState<WorkoutPlanResponse | null>(null);
   const [generationError, setGenerationError] = useState("");
@@ -60,8 +62,9 @@ export default function DashboardPage() {
   }
 
   async function handleGenerateWorkout() {
-    if (!token || generating || state.status !== "ready") return;
+    if (!token || generationInProgress.current || state.status !== "ready") return;
 
+    generationInProgress.current = true;
     setGenerating(true);
     setGenerationError("");
     setGeneratedWorkout(null);
@@ -70,12 +73,40 @@ export default function DashboardPage() {
       const workout = await generateWorkout(token);
       setGeneratedWorkout(workout);
     } catch (err: unknown) {
-      setGenerationError(
-        err instanceof ApiError
-          ? err.message
-          : "Unable to generate a workout. Please try again.",
-      );
+      if (err instanceof ApiError) {
+        switch (err.status) {
+          case 401:
+            logout();
+            navigate("/login", { replace: true });
+            return;
+          case 422:
+            setGenerationError(
+              "The AI generated an invalid workout. Please try again.",
+            );
+            return;
+          case 503:
+            setGenerationError(
+              "AI workout generation is temporarily unavailable. " +
+                "Check that Ollama is running and try again.",
+            );
+            return;
+          case 0:
+            setGenerationError(
+              "Unable to connect to the server. Please check your connection.",
+            );
+            return;
+          default:
+            setGenerationError(
+              "Something went wrong while generating your workout.",
+            );
+        }
+      } else {
+        setGenerationError(
+          "An unexpected error occurred. Please try again.",
+        );
+      }
     } finally {
+      generationInProgress.current = false;
       setGenerating(false);
     }
   }
@@ -126,6 +157,12 @@ export default function DashboardPage() {
             >
               {generating ? "Generating your workout..." : "Generate AI Workout"}
             </button>
+            {generating && (
+              <p role="status">
+                We’re building a workout based on your fitness profile. This can
+                take around 10 seconds, sometimes longer.
+              </p>
+            )}
             {generationError && <p role="alert">{generationError}</p>}
             {generatedWorkout && (
               <section aria-label="Generated workout">
