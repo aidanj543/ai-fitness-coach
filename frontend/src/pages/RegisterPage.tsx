@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router";
 
 import { registerUser } from "../services/auth";
 import { ApiError } from "../services/api";
@@ -50,8 +51,6 @@ function RegisterPage() {
       setPassword("");
       setConfirmPassword("");
 
-      // Checkpoint 5.2.3:
-      // Redirect users to the login page after registration.
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.status === 409) {
@@ -139,6 +138,11 @@ function RegisterPage() {
             {loading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
+
+        <p>
+          {success ? null : "Already have an account? "}
+          <Link to="/login">Log In</Link>
+        </p>
       </div>
     </section>
   );

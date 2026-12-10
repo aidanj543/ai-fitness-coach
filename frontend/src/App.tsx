@@ -1,37 +1,34 @@
-
+import { Navigate, Route, Routes } from "react-router";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import { useAuth } from "./hooks/useAuth";
 
 function App() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const homePath = isAuthenticated ? "/dashboard" : "/login";
 
   return (
-    <main>
-      <h1>AI Fitness Coach</h1>
-
-      {isAuthenticated ? (
-        <section>
-          <h2>You're logged in!</h2>
-
-          <p>
-            Your authentication state is active.
-          </p>
-
-          <button
-            type="button"
-            onClick={logout}
-          >
-            Log Out
-          </button>
-        </section>
-      ) : (
-        <>
-          <LoginPage />
-          <RegisterPage />
-        </>
-      )}
-    </main>
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
+        }
+      />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/" element={<Navigate to={homePath} replace />} />
+      <Route path="*" element={<Navigate to={homePath} replace />} />
+    </Routes>
   );
 }
 

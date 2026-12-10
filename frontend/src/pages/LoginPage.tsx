@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 
 import { loginUser } from "../services/auth";
 import { ApiError } from "../services/api";
@@ -8,6 +9,7 @@ import { useAuth } from "../hooks/useAuth";
 
 function LoginPage() {
   const { setToken } = useAuth();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +33,7 @@ function LoginPage() {
       });
 
       setToken(response.access_token);
+      navigate("/dashboard", { replace: true });
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -97,6 +100,8 @@ function LoginPage() {
             {loading ? "Logging in..." : "Log In"}
           </button>
         </form>
+
+        <p>Need an account? <Link to="/register">Register</Link></p>
       </div>
     </section>
   );
