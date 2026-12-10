@@ -1,35 +1,57 @@
-import { useEffect, useState } from 'react';
-import { getBackendHealth } from './services/api';
+import { Navigate, Route, Routes } from "react-router";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import DashboardPage from "./pages/DashboardPage";
+import FitnessProfilePage from "./pages/FitnessProfilePage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import WorkoutDetailPage from "./pages/WorkoutDetailPage";
+import { useAuth } from "./hooks/useAuth";
 
 function App() {
-  const [status, setStatus] = useState<string>('loading');
-
-  useEffect(() => {
-    let active = true;
-
-    getBackendHealth()
-      .then((data) => {
-        if (active) {
-          setStatus(data.status);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setStatus('error');
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { isAuthenticated } = useAuth();
+  const homePath = isAuthenticated ? "/dashboard" : "/login";
 
   return (
-    <main>
-      <h1>AI Fitness Coach</h1>
-      <h2>Backend Connection</h2>
-      <p>Status: {status}</p>
-    </main>
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <FitnessProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workouts/:planId"
+        element={
+          <ProtectedRoute>
+            <WorkoutDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/" element={<Navigate to={homePath} replace />} />
+      <Route path="*" element={<Navigate to={homePath} replace />} />
+    </Routes>
   );
 }
 
