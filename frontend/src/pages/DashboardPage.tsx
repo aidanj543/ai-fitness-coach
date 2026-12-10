@@ -4,7 +4,7 @@ import WorkoutCard from "../components/workouts/WorkoutCard";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
-import { generateWorkout } from "../services/workouts";
+import { generateWorkout, getWorkoutPlans } from "../services/workouts";
 import type { FitnessProfileResponse } from "../types/fitnessProfile";
 import type { WorkoutPlanResponse } from "../types/workout";
 
@@ -29,6 +29,43 @@ export default function DashboardPage() {
   const [generatedWorkout, setGeneratedWorkout] =
     useState<WorkoutPlanResponse | null>(null);
   const [generationError, setGenerationError] = useState("");
+  const [savedWorkouts, setSavedWorkouts] = useState<WorkoutPlanResponse[]>([]);
+  const [loadingWorkouts, setLoadingWorkouts] = useState(true);
+  const [workoutListError, setWorkoutListError] = useState("");
+  const [workoutListRevision, setWorkoutListRevision] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const requestToken = token;
+    let active = true;
+
+    async function loadWorkouts() {
+      setLoadingWorkouts(true);
+      setWorkoutListError("");
+      setSavedWorkouts([]);
+
+      try {
+        const workouts = await getWorkoutPlans(requestToken);
+        if (active) setSavedWorkouts(workouts);
+      } catch (error: unknown) {
+        if (active) {
+          setWorkoutListError(
+            error instanceof ApiError && error.message
+              ? error.message
+              : "Unable to load your saved workouts.",
+          );
+        }
+      } finally {
+        if (active) setLoadingWorkouts(false);
+      }
+    }
+
+    void loadWorkouts();
+    return () => {
+      active = false;
+    };
+  }, [token, workoutListRevision]);
 
   useEffect(() => {
     if (token === null) return;
@@ -72,6 +109,7 @@ export default function DashboardPage() {
     try {
       const workout = await generateWorkout(token);
       setGeneratedWorkout(workout);
+      setWorkoutListRevision((revision) => revision + 1);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         switch (err.status) {
@@ -176,6 +214,20 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
+      <section aria-labelledby="saved-workouts-heading">
+        <h3 id="saved-workouts-heading">Saved Workouts</h3>
+        {loadingWorkouts ? (
+          <p role="status">Loading saved workouts…</p>
+        ) : workoutListError ? (
+          <p role="alert">{workoutListError}</p>
+        ) : savedWorkouts.length === 0 ? (
+          <p>You don’t have any saved workouts yet.</p>
+        ) : (
+          savedWorkouts.map((workout) => (
+            <WorkoutCard key={workout.id} workout={workout} />
+          ))
+        )}
+      </section>
       <button type="button" onClick={logout}>
         Log Out
       </button>
