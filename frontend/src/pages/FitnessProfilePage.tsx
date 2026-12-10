@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import FitnessProfileForm from "../components/fitness/FitnessProfileForm";
 import { useAuth } from "../hooks/useAuth";
@@ -21,7 +21,9 @@ type ProfileState =
 export default function FitnessProfilePage() {
   const { token } = useAuth();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const saveInProgress = useRef(false);
   const [saveError, setSaveError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -48,11 +50,17 @@ export default function FitnessProfilePage() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, loadAttempt]);
+
+  function retryLoad() {
+    setState({ status: "loading" });
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   async function saveProfile(data: FitnessProfileCreate) {
-    if (token === null || state.status !== "ready" || isSaving) return;
+    if (token === null || state.status !== "ready" || saveInProgress.current) return;
 
+    saveInProgress.current = true;
     setIsSaving(true);
     setSaveError("");
     setSuccess("");
@@ -65,6 +73,7 @@ export default function FitnessProfilePage() {
     } catch (error) {
       setSaveError(error instanceof ApiError ? error.message : "Unable to save your fitness profile.");
     } finally {
+      saveInProgress.current = false;
       setIsSaving(false);
     }
   }
@@ -74,7 +83,12 @@ export default function FitnessProfilePage() {
       <h1>Fitness Profile</h1>
       <Link to="/dashboard">Back to Dashboard</Link>
       {state.status === "loading" && <p role="status">Loading your fitness profile…</p>}
-      {state.status === "error" && <p role="alert">{state.message}</p>}
+      {state.status === "error" && (
+        <>
+          <p role="alert">{state.message}</p>
+          <button type="button" onClick={retryLoad}>Retry</button>
+        </>
+      )}
       {state.status === "ready" && (
         <FitnessProfileForm
           key={state.profile?.id}

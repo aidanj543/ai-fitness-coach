@@ -5,6 +5,21 @@ import type {
   FitnessProfileCreate,
 } from "../../types/fitnessProfile";
 
+const goals = {
+  general_fitness: "General fitness",
+  build_muscle: "Build muscle",
+  lose_fat: "Lose fat",
+  improve_endurance: "Improve endurance",
+} satisfies Record<FitnessGoal, string>;
+
+const experienceLevels = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+} satisfies Record<ExperienceLevel, string>;
+
+const equipmentOptions = ["dumbbells", "bench", "barbell", "squat rack"];
+
 interface FitnessProfileFormProps {
   initialProfile?: FitnessProfileCreate;
   onSubmit: (profile: FitnessProfileCreate) => Promise<void> | void;
@@ -16,28 +31,50 @@ export default function FitnessProfileForm({
   onSubmit,
   isSaving = false,
 }: FitnessProfileFormProps) {
-  const [goal, setGoal] = useState<FitnessGoal>(
-    initialProfile?.fitness_goal ?? "general_fitness",
-  );
-  const [experience, setExperience] = useState<ExperienceLevel>(
-    initialProfile?.experience_level ?? "beginner",
+  const [goal, setGoal] = useState<string>(initialProfile?.fitness_goal ?? "");
+  const [experience, setExperience] = useState<string>(
+    initialProfile?.experience_level ?? "",
   );
   const [days, setDays] = useState(String(initialProfile?.days_per_week ?? ""));
   const [minutes, setMinutes] = useState(String(initialProfile?.session_minutes ?? ""));
-  const [equipment, setEquipment] = useState(
-    initialProfile?.equipment_available.join("\n") ?? "",
+  const [equipment, setEquipment] = useState<string[]>(
+    initialProfile?.equipment_available ?? [],
   );
+  const [validationError, setValidationError] = useState("");
+  const availableEquipment = [
+    ...new Set([...equipmentOptions, ...(initialProfile?.equipment_available ?? [])]),
+  ];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
 
+    const daysPerWeek = Number(days);
+    const sessionMinutes = Number(minutes);
+    if (!Object.hasOwn(goals, goal)) {
+      setValidationError("Choose a fitness goal.");
+      return;
+    }
+    if (!Object.hasOwn(experienceLevels, experience)) {
+      setValidationError("Choose an experience level.");
+      return;
+    }
+    if (!Number.isInteger(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7) {
+      setValidationError("Enter a whole number from 1 to 7 for days per week.");
+      return;
+    }
+    if (!Number.isInteger(sessionMinutes) || sessionMinutes < 1 || sessionMinutes > 300) {
+      setValidationError("Enter a whole number from 1 to 300 for minutes per session.");
+      return;
+    }
+
+    setValidationError("");
     void onSubmit({
-      fitness_goal: goal,
-      experience_level: experience,
-      days_per_week: Number(days),
-      session_minutes: Number(minutes),
-      equipment_available: equipment.split("\n").map((item) => item.trim()).filter(Boolean),
+      fitness_goal: goal as FitnessGoal,
+      experience_level: experience as ExperienceLevel,
+      days_per_week: daysPerWeek,
+      session_minutes: sessionMinutes,
+      equipment_available: equipment,
     });
   }
 
@@ -50,12 +87,13 @@ export default function FitnessProfileForm({
           <select
             id="fitness-goal"
             value={goal}
-            onChange={(event) => setGoal(event.target.value as FitnessGoal)}
+            onChange={(event) => setGoal(event.target.value)}
+            required
           >
-            <option value="general_fitness">General fitness</option>
-            <option value="build_muscle">Build muscle</option>
-            <option value="lose_fat">Lose fat</option>
-            <option value="improve_endurance">Improve endurance</option>
+            <option value="">Select a goal</option>
+            {Object.entries(goals).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
         <div>
@@ -63,11 +101,13 @@ export default function FitnessProfileForm({
           <select
             id="experience-level"
             value={experience}
-            onChange={(event) => setExperience(event.target.value as ExperienceLevel)}
+            onChange={(event) => setExperience(event.target.value)}
+            required
           >
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
+            <option value="">Select an experience level</option>
+            {Object.entries(experienceLevels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
         <div>
@@ -94,16 +134,26 @@ export default function FitnessProfileForm({
             required
           />
         </div>
-        <div>
-          <label htmlFor="available-equipment">Available equipment (optional)</label>
-          <textarea
-            id="available-equipment"
-            aria-describedby="equipment-help"
-            value={equipment}
-            onChange={(event) => setEquipment(event.target.value)}
-          />
-          <p id="equipment-help">Enter one item per line.</p>
-        </div>
+        <fieldset aria-describedby="equipment-help">
+          <legend>Available equipment</legend>
+          <p id="equipment-help">Leave all options unchecked for bodyweight-only training.</p>
+          {availableEquipment.map((item) => (
+            <label key={item}>
+              <input
+                type="checkbox"
+                checked={equipment.includes(item)}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setEquipment((selected) =>
+                    checked ? [...selected, item] : selected.filter((value) => value !== item),
+                  );
+                }}
+              />
+              {item}
+            </label>
+          ))}
+        </fieldset>
+        {validationError && <p role="alert">{validationError}</p>}
         <button type="submit">{isSaving ? "Saving…" : "Save Profile"}</button>
       </fieldset>
     </form>
