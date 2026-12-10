@@ -27,28 +27,6 @@ def workout_plan_payload():
     }
 
 
-@pytest.fixture
-def workout_plan_owner(client_and_session):
-    client, _ = client_and_session
-    return register_and_login(client, "workoutplanowner@example.com")
-
-
-def register_and_login(client, email):
-    credentials = {
-        "email": email,
-        "password": "ExamplePassword123!",
-    }
-    registration = client.post("/auth/register", json=credentials)
-    assert registration.status_code == 201, registration.text
-
-    login = client.post("/auth/login", json=credentials)
-    assert login.status_code == 200, login.text
-
-    return registration.json()["id"], {
-        "Authorization": f"Bearer {login.json()['access_token']}",
-    }
-
-
 def test_create_workout_plan_persists_two_exercises(
     client_and_session, workout_plan_owner, workout_plan_payload
 ):
@@ -236,11 +214,11 @@ def test_get_workout_plan_includes_ordered_exercises(
 
 
 def test_workout_plan_get_endpoints_enforce_ownership(
-    client_and_session, workout_plan_owner, workout_plan_payload
+    client_and_session, workout_plan_owner, workout_plan_payload, register_and_login
 ):
     client, _ = client_and_session
     _, owner_headers = workout_plan_owner
-    _, other_headers = register_and_login(client, "workoutplanreader@example.com")
+    _, other_headers = register_and_login("workoutplanreader@example.com")
     owner_plan = create_plan(client, owner_headers, workout_plan_payload)
     other_plan = create_plan(client, other_headers, workout_plan_payload)
 
