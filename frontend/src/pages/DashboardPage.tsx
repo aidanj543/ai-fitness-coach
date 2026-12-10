@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
+import { generateWorkout } from "../services/workouts";
 import type { FitnessProfileResponse } from "../types/fitnessProfile";
+import type { WorkoutPlanResponse } from "../types/workout";
 
 type ProfileState =
   | { status: "loading" }
@@ -20,6 +22,10 @@ export default function DashboardPage() {
   const { token, logout } = useAuth();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [generatedWorkout, setGeneratedWorkout] =
+    useState<WorkoutPlanResponse | null>(null);
+  const [generationError, setGenerationError] = useState("");
 
   useEffect(() => {
     if (token === null) return;
@@ -50,6 +56,27 @@ export default function DashboardPage() {
   function retryLoad() {
     setState({ status: "loading" });
     setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  async function handleGenerateWorkout() {
+    if (!token || generating || state.status !== "ready") return;
+
+    setGenerating(true);
+    setGenerationError("");
+    setGeneratedWorkout(null);
+
+    try {
+      const workout = await generateWorkout(token);
+      setGeneratedWorkout(workout);
+    } catch (err: unknown) {
+      setGenerationError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to generate a workout. Please try again.",
+      );
+    } finally {
+      setGenerating(false);
+    }
   }
 
   return (
@@ -90,6 +117,26 @@ export default function DashboardPage() {
             <dd>{state.profile.equipment_available.join(", ") || "None (bodyweight only)"}</dd>
           </dl>
           <Link to="/profile">Edit Profile</Link>
+          <div>
+            <button
+              type="button"
+              onClick={handleGenerateWorkout}
+              disabled={generating}
+            >
+              {generating ? "Generating your workout..." : "Generate AI Workout"}
+            </button>
+            {generationError && <p role="alert">{generationError}</p>}
+            {generatedWorkout && (
+              <section aria-labelledby="generated-workout-title">
+                <h3 id="generated-workout-title">{generatedWorkout.workout_title}</h3>
+                <p role="status">
+                  {generatedWorkout.planned_exercises.length}{" "}
+                  {generatedWorkout.planned_exercises.length === 1 ? "exercise" : "exercises"}{" "}
+                  generated and saved successfully.
+                </p>
+              </section>
+            )}
+          </div>
         </section>
       )}
       <button type="button" onClick={logout}>
