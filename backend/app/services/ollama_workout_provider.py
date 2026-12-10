@@ -46,6 +46,12 @@ class OllamaWorkoutProvider:
                 ],
                 format=GeneratedWorkout.model_json_schema(),
                 stream=False,
+                think=False,
+                options={
+                    "num_ctx":4096,
+                    "num_predict":1024,
+                    "temperature":0.3,
+                }
             )
         except ConnectionError as exc:
             raise WorkoutGenerationError("Could not connect to Ollama.") from exc
