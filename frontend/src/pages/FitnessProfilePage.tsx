@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import FitnessProfileForm from "../components/fitness/FitnessProfileForm";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
@@ -20,6 +20,7 @@ type ProfileState =
 
 export default function FitnessProfilePage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -69,6 +70,10 @@ export default function FitnessProfilePage() {
         ? await updateFitnessProfile(token, data)
         : await createFitnessProfile(token, data);
       setState({ status: "ready", profile });
+      if (!state.profile) {
+        navigate("/dashboard");
+        return;
+      }
       setSuccess("Your fitness profile was saved.");
     } catch (error) {
       setSaveError(error instanceof ApiError ? error.message : "Unable to save your fitness profile.");
