@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import FitnessProfileForm from "../components/fitness/FitnessProfileForm";
+import { useAuth } from "../hooks/useAuth";
+import { ApiError } from "../services/api";
+import {
+  createFitnessProfile,
+  getMyFitnessProfile,
+  updateFitnessProfile,
+} from "../services/fitnessProfiles";
+import type {
+  FitnessProfileCreate,
+  FitnessProfileResponse,
+} from "../types/fitnessProfile";
+
+type ProfileState =
+  | { status: "loading" }
+  | { status: "ready"; profile: FitnessProfileResponse | null }
+  | { status: "error"; message: string };
+
+export default function FitnessProfilePage() {
+  const { token } = useAuth();
+  const [state, setState] = useState<ProfileState>({ status: "loading" });
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (token === null) return;
+
+    let active = true;
+    getMyFitnessProfile(token).then(
+      (profile) => {
+        if (active) setState({ status: "ready", profile });
+      },
+      (error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 404) {
+          setState({ status: "ready", profile: null });
+          return;
+        }
+        setState({
+          status: "error",
+          message: error instanceof ApiError ? error.message : "Unable to load your fitness profile.",
+        });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  async function saveProfile(data: FitnessProfileCreate) {
+    if (token === null || state.status !== "ready" || isSaving) return;
+
+    setIsSaving(true);
+    setSaveError("");
+    setSuccess("");
+    try {
+      const profile = state.profile
+        ? await updateFitnessProfile(token, data)
+        : await createFitnessProfile(token, data);
+      setState({ status: "ready", profile });
+      setSuccess("Your fitness profile was saved.");
+    } catch (error) {
+      setSaveError(error instanceof ApiError ? error.message : "Unable to save your fitness profile.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <main>
+      <h1>Fitness Profile</h1>
+      <Link to="/dashboard">Back to Dashboard</Link>
+      {state.status === "loading" && <p role="status">Loading your fitness profile…</p>}
+      {state.status === "error" && <p role="alert">{state.message}</p>}
+      {state.status === "ready" && (
+        <FitnessProfileForm
+          key={state.profile?.id}
+          initialProfile={state.profile ?? undefined}
+          onSubmit={saveProfile}
+          isSaving={isSaving}
+        />
+      )}
+      {saveError && <p role="alert">{saveError}</p>}
+      {success && <p role="status">{success}</p>}
+    </main>
+  );
+}
