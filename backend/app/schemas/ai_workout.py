@@ -1,5 +1,8 @@
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 
+from .fitness_profile import ExperienceLevel, FitnessGoal
+
+
 class GeneratedExercise(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -25,3 +28,17 @@ class GeneratedWorkout(BaseModel):
         if orders != list(range(1, len(orders) + 1)):
             raise ValueError("Exercise orders must form a consecutive sequence starting at 1")
         return self
+
+
+class WorkoutGenerationContext(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fitness_goal: FitnessGoal
+
+    experience_level: ExperienceLevel
+
+    days_per_week: int = Field(ge=1, le=7)
+
+    session_minutes: int = Field(ge=1, le=300)
+
+    equipment_available: list[str] = Field(default_factory=list)
