@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import WorkoutCard from "../components/workouts/WorkoutCard";
 import WorkoutList from "../components/workouts/WorkoutList";
@@ -35,6 +35,11 @@ export default function DashboardPage() {
   const [workoutListError, setWorkoutListError] = useState("");
   const [workoutListRevision, setWorkoutListRevision] = useState(0);
 
+  const redirectToLogin = useCallback(() => {
+    logout();
+    navigate("/login", { replace: true });
+  }, [logout, navigate]);
+
   useEffect(() => {
     if (!token) return;
 
@@ -50,13 +55,16 @@ export default function DashboardPage() {
         const workouts = await getWorkoutPlans(requestToken);
         if (active) setSavedWorkouts(workouts);
       } catch (error: unknown) {
-        if (active) {
-          setWorkoutListError(
-            error instanceof ApiError && error.message
-              ? error.message
-              : "Unable to load your saved workouts.",
-          );
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          redirectToLogin();
+          return;
         }
+        setWorkoutListError(
+          error instanceof ApiError && error.message
+            ? error.message
+            : "Unable to load your saved workouts.",
+        );
       } finally {
         if (active) setLoadingWorkouts(false);
       }
@@ -66,7 +74,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [token, workoutListRevision]);
+  }, [token, workoutListRevision, redirectToLogin]);
 
   useEffect(() => {
     if (token === null) return;
@@ -78,6 +86,10 @@ export default function DashboardPage() {
       },
       (error: unknown) => {
         if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          redirectToLogin();
+          return;
+        }
         if (error instanceof ApiError && error.status === 404) {
           setState({ status: "missing" });
           return;
@@ -92,7 +104,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [token, loadAttempt]);
+  }, [token, loadAttempt, redirectToLogin]);
 
   function retryLoad() {
     setState({ status: "loading" });
@@ -115,8 +127,7 @@ export default function DashboardPage() {
       if (err instanceof ApiError) {
         switch (err.status) {
           case 401:
-            logout();
-            navigate("/login", { replace: true });
+            redirectToLogin();
             return;
           case 422:
             setGenerationError(

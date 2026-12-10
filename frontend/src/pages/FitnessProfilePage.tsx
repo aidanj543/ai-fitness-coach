@@ -19,7 +19,7 @@ type ProfileState =
   | { status: "error"; message: string };
 
 export default function FitnessProfilePage() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
   const navigate = useNavigate();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -38,6 +38,11 @@ export default function FitnessProfilePage() {
       },
       (error: unknown) => {
         if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          logout();
+          navigate("/login", { replace: true });
+          return;
+        }
         if (error instanceof ApiError && error.status === 404) {
           setState({ status: "ready", profile: null });
           return;
@@ -51,7 +56,7 @@ export default function FitnessProfilePage() {
     return () => {
       active = false;
     };
-  }, [token, loadAttempt]);
+  }, [token, loadAttempt, logout, navigate]);
 
   function retryLoad() {
     setState({ status: "loading" });
