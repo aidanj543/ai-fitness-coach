@@ -17,7 +17,7 @@ class GeneratedWorkout(BaseModel):
 
     workout_title: str = Field(min_length=1, max_length=255)
 
-    planned_exercises: list[GeneratedExercise] = Field(min_length=1)
+    planned_exercises: list[GeneratedExercise] = Field(min_length=1, max_length=12)
 
     @model_validator(mode="after")
     def validate_exercise_sequence(self) -> "GeneratedWorkout":
