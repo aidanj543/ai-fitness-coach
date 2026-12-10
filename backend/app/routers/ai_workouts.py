@@ -14,6 +14,7 @@ from app.services.ollama_workout_provider import OllamaWorkoutProvider, WorkoutG
 from app.services.workout_generator import WorkoutGeneratorService
 from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPersistenceService
 from app.services.workout_validator import WorkoutValidator
+from app.core.config import get_ollama_settings
 
 router = APIRouter(
     prefix="/ai-workouts",
@@ -36,10 +37,23 @@ EXERCISE_CATALOG = {
 }
 
 
+
 def get_workout_generator() -> WorkoutGeneratorService:
-    return WorkoutGeneratorService(
-        OllamaWorkoutProvider(Client(timeout=300.0), exercise_catalog=EXERCISE_CATALOG)
+    settings = get_ollama_settings()
+
+    client = Client(
+        host=settings.host,
+        timeout=settings.timeout_seconds,
     )
+
+    provider = OllamaWorkoutProvider(
+        client=client,
+        model=settings.model,
+        exercise_catalog=EXERCISE_CATALOG,
+    )
+
+    return WorkoutGeneratorService(provider)
+
 
 
 @router.post(
