@@ -4,6 +4,7 @@ import DashboardPage from "./pages/DashboardPage";
 import FitnessProfilePage from "./pages/FitnessProfilePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import WorkoutDetailPage from "./pages/WorkoutDetailPage";
 import { useAuth } from "./hooks/useAuth";
 
 function App() {
@@ -32,6 +33,14 @@ function App() {
         element={
           <ProtectedRoute>
             <FitnessProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workouts/:planId"
+        element={
+          <ProtectedRoute>
+            <WorkoutDetailPage />
           </ProtectedRoute>
         }
       />

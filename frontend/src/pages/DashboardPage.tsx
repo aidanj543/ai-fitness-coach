@@ -224,7 +224,11 @@ export default function DashboardPage() {
           <p>You don’t have any saved workouts yet.</p>
         ) : (
           savedWorkouts.map((workout) => (
-            <WorkoutCard key={workout.id} workout={workout} />
+            <div key={workout.id}>
+              <WorkoutCard workout={workout} />
+
+              <Link to={`/workouts/${workout.id}`}>View Workout Details</Link>
+            </div>
           ))
         )}
       </section>
