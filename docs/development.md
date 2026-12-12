@@ -144,6 +144,71 @@ npm run dev
 
 The frontend reads `VITE_API_BASE_URL` and defaults to `http://127.0.0.1:8000`. Vite normally serves the app at `http://localhost:5173`; the backend CORS configuration allows that origin.
 
+## Full-stack Docker development
+
+The application can run using Docker Compose with three
+containers: PostgreSQL, FastAPI, and React/Nginx.
+
+Ollama runs on the host machine.
+
+### Files
+
+- `compose.yaml`: Existing PostgreSQL configuration
+- `compose.app.yaml`: Backend and frontend services
+- `backend/Dockerfile`: FastAPI runtime image
+- `frontend/Dockerfile`: React build and Nginx image
+- `frontend/nginx.conf`: SPA route fallback
+
+### Start
+
+Ensure root `.env` and `backend/.env` are configured.
+
+From the repository root:
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml up --build -d
+```
+
+### Check status
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml ps
+```
+
+### View logs
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml logs -f backend
+```
+
+### Stop
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml down
+```
+
+This stops the containers without removing the PostgreSQL
+named volume.
+
+Do not use `down -v` unless intentionally deleting database data.
+
+### Networking
+
+- Frontend: localhost:5173
+- Backend: 127.0.0.1:8000
+- PostgreSQL from host: 127.0.0.1:5434
+- PostgreSQL from backend container: db:5432
+- Ollama from backend container:
+  http://host.docker.internal:11434
+
+### Limitations
+
+This setup is for local containerized testing.
+
+It does not yet include public HTTPS, a domain name,
+production secrets management, database backups,
+or hardened production infrastructure.
+
 ## Backend health and readiness
 
 The FastAPI backend exposes two monitoring endpoints.
