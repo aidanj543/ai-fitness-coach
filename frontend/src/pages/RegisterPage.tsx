@@ -6,6 +6,8 @@ import { Link } from "react-router";
 import { registerUser } from "../services/auth";
 import { ApiError } from "../services/api";
 
+import "./AuthPage.css";
+
 function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,9 +69,9 @@ function RegisterPage() {
   }
 
   return (
-    <section className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
-        <h2>Create Your Account</h2>
+        <h1>Create Your Account</h1>
         <p>Start your personalized fitness journey.</p>
 
         <form onSubmit={handleSubmit}>
@@ -144,7 +146,7 @@ function RegisterPage() {
           <Link to="/login">Log In</Link>
         </p>
       </div>
-    </section>
+    </main>
   );
 }
 

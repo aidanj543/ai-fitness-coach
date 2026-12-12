@@ -7,7 +7,7 @@ import { loginUser } from "../services/auth";
 import { ApiError } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
-import "./LoginPage.css";
+import "./AuthPage.css";
 
 function LoginPage() {
   const { setToken } = useAuth();

@@ -7,6 +7,7 @@ import { ApiError } from "../services/api";
 import { startWorkoutSession } from "../services/workoutSessions";
 import { getWorkoutPlan } from "../services/workouts";
 import type { WorkoutPlanResponse } from "../types/workout";
+import "./WorkoutDetailPage.css";
 
 type WorkoutResult = {
   token: string;
@@ -95,9 +96,11 @@ export default function WorkoutDetailPage() {
   }
 
   return (
-    <main>
-      <h1>Workout Details</h1>
-      <Link to="/dashboard">Back to Dashboard</Link>
+    <main className="workout-detail">
+      <header className="workout-detail-header">
+        <h1>Workout Details</h1>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </header>
       {!planId ? (
         <p role="alert">Workout not found.</p>
       ) : !currentResult ? (
@@ -107,7 +110,13 @@ export default function WorkoutDetailPage() {
       ) : (
         <>
           <WorkoutCard workout={currentResult.workout} />
-          <button type="button" onClick={handleStartWorkout} disabled={starting}>
+          <button
+            className="workout-detail-start"
+            type="button"
+            onClick={handleStartWorkout}
+            disabled={starting}
+            aria-busy={starting}
+          >
             {starting ? "Starting Workout..." : "Start Workout"}
           </button>
           {startError && <p role="alert">{startError}</p>}

@@ -1,4 +1,4 @@
-.login-page {
+.auth-page {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -9,7 +9,7 @@
     radial-gradient(ellipse at bottom right, var(--accent-bg), transparent 60%);
 }
 
-.login-page .auth-card {
+.auth-page .auth-card {
   box-sizing: border-box;
   width: min(100%, 460px);
   padding: clamp(22px, 5vw, 44px);
@@ -30,7 +30,7 @@
   background: linear-gradient(135deg, #8044df, #452187);
 }
 
-.login-page h1 {
+.auth-page h1 {
   font-size: 2rem;
   line-height: 1.2;
   letter-spacing: -0.04em;
@@ -38,7 +38,7 @@
   margin: 0 0 8px;
 }
 
-.login-page form {
+.auth-page form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -46,15 +46,15 @@
   margin: 28px 0 22px;
 }
 
-.login-page label {
+.auth-page label {
   display: block;
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-h);
 }
 
-.login-page input,
-.login-page button {
+.auth-page input,
+.auth-page button {
   box-sizing: border-box;
   width: 100%;
   padding: 12px 14px;
@@ -66,11 +66,11 @@
   background: var(--bg);
 }
 
-.login-page input::placeholder {
+.auth-page input::placeholder {
   color: var(--text);
 }
 
-.login-page button {
+.auth-page button {
   border: none;
   background: #6930cb;
   color: white;
@@ -78,29 +78,42 @@
   cursor: pointer;
 }
 
-.login-page button:hover:not(:disabled) {
+.auth-page button:hover:not(:disabled) {
   background: #5122a5;
 }
 
-.login-page :disabled {
+.auth-page :disabled {
   opacity: 0.7;
   cursor: wait;
 }
 
-.login-page a {
+.auth-page a {
   color: light-dark(#6328bc, #d4afff);
   font-weight: 600;
   text-underline-offset: 3px;
 }
 
-.login-page :focus-visible {
+.auth-page :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
-.login-page .form-error {
+.auth-page .form-error {
   color: light-dark(#a31b3c, #ffacbf);
   background: rgb(218 40 80 / 10%);
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.auth-page small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.auth-page .form-success {
+  color: light-dark(#086344, #92edc8);
+  background: light-dark(#e2f8ef, #12382f);
   padding: 10px 14px;
   border-radius: 10px;
 }
