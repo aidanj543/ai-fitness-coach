@@ -11,6 +11,7 @@ import type {
   AIWorkoutGenerationResponse,
   WorkoutPlanResponse,
 } from "../types/workout";
+import { getWorkoutGenerationError } from "../utils/workoutGenerationError";
 
 type ProfileState =
   | { status: "loading" }
@@ -29,6 +30,7 @@ export default function DashboardPage() {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [generating, setGenerating] = useState(false);
+  const [generationTakingLong, setGenerationTakingLong] = useState(false);
   const generationInProgress = useRef(false);
   const [generatedWorkout, setGeneratedWorkout] =
     useState<AIWorkoutGenerationResponse | null>(null);
@@ -119,48 +121,30 @@ export default function DashboardPage() {
 
     generationInProgress.current = true;
     setGenerating(true);
+    setGenerationTakingLong(false);
     setGenerationError("");
     setGeneratedWorkout(null);
+
+    const slowRequestTimer = window.setTimeout(() => {
+      setGenerationTakingLong(true);
+    }, 15_000);
 
     try {
       const workout = await generateWorkout(token);
       setGeneratedWorkout(workout);
       setWorkoutListRevision((revision) => revision + 1);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        switch (err.status) {
-          case 401:
-            redirectToLogin();
-            return;
-          case 422:
-            setGenerationError(
-              "The AI generated an invalid workout. Please try again.",
-            );
-            return;
-          case 503:
-            setGenerationError(
-              "AI workout generation is temporarily unavailable. " +
-                "Check that Ollama is running and try again.",
-            );
-            return;
-          case 0:
-            setGenerationError(
-              "Unable to connect to the server. Please check your connection.",
-            );
-            return;
-          default:
-            setGenerationError(
-              "Something went wrong while generating your workout.",
-            );
-        }
-      } else {
-        setGenerationError(
-          "An unexpected error occurred. Please try again.",
-        );
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        redirectToLogin();
+        return;
       }
+
+      setGenerationError(getWorkoutGenerationError(error));
     } finally {
+      window.clearTimeout(slowRequestTimer);
       generationInProgress.current = false;
       setGenerating(false);
+      setGenerationTakingLong(false);
     }
   }
 
@@ -213,14 +197,30 @@ export default function DashboardPage() {
               type="button"
               onClick={handleGenerateWorkout}
               disabled={generating}
+              aria-busy={generating}
             >
               {generating ? "Generating your workout..." : "Generate AI Workout"}
             </button>
             {generating && (
-              <p role="status">
-                We’re building a workout based on your fitness profile. This can
-                take around 10 seconds, sometimes longer.
-              </p>
+              <div role="status" aria-live="polite">
+                {generationTakingLong ? (
+                  <>
+                    <p>Still working on your workout...</p>
+                    <p>
+                      Your local AI model is taking longer than usual.
+                      Generation is still in progress.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>Generating your personalized workout...</p>
+                    <p>
+                      We're considering your fitness profile and
+                      recent workout history.
+                    </p>
+                  </>
+                )}
+              </div>
             )}
             {generationError && <p role="alert">{generationError}</p>}
             {generatedWorkout && (
