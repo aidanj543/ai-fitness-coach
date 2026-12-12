@@ -4,13 +4,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
+from app.models.exercise_log import ExerciseLog
 from app.models.user import User
 from app.models.workout_plan import WorkoutPlan
 from app.models.workout_session import WorkoutSession
+from app.schemas.exercise_log import ExerciseLogCreate, ExerciseLogResponse
 from app.schemas.workout_session import (
     WorkoutSessionCreate,
     WorkoutSessionFinish,
@@ -136,3 +139,51 @@ def finish_workout_session(
     db.commit()
     db.refresh(session)
     return session
+
+
+
+@router.post(
+    "/{session_id}/exercise-logs",
+    response_model=ExerciseLogResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_exercise_log(
+    session_id: uuid.UUID,
+    payload: ExerciseLogCreate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ExerciseLog:
+    session = db.scalar(
+        select(WorkoutSession)
+        .where(WorkoutSession.id == session_id, WorkoutSession.user_id == current_user.id)
+        .with_for_update()
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workout session not found",
+        )
+    if session.status != "in_progress":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Workout session is already finished",
+        )
+
+    log = ExerciseLog(workout_session_id=session.id, **payload.model_dump())
+    db.add(log)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        constraint_name = getattr(
+            getattr(exc.orig, "diag", None), "constraint_name", None
+        )
+        if constraint_name == "uq_exercise_logs_session_exercise_set":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This exercise set is already logged",
+            ) from exc
+        raise
+
+    db.refresh(log)
+    return log
