@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app.models.planned_exercise import PlannedExercise
 from app.models.workout_plan import WorkoutPlan
 from app.schemas.ai_workout import GeneratedExercise, GeneratedWorkout
+from app.schemas.coaching_explanation import WorkoutCoachingExplanation
 from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPersistenceService
 
 
@@ -26,11 +27,29 @@ def generated_workout():
     )
 
 
-def test_saves_generated_workout(client_and_session, workout_plan_owner, generated_workout):
+@pytest.fixture
+def coaching():
+    return WorkoutCoachingExplanation(
+        summary="Based on your recent workout history.",
+        exercises=[
+            {
+                "exercise_name": "Squat",
+                "exercise_order": 1,
+                "explanation": "Maintains your recent performance.",
+            }
+        ],
+    )
+
+
+def test_saves_generated_workout(
+    client_and_session, workout_plan_owner, generated_workout, coaching
+):
     _, session = client_and_session
     user_id = UUID(workout_plan_owner[0])
 
-    plan = WorkoutPersistenceService().save_generated_workout(session, user_id, generated_workout)
+    plan = WorkoutPersistenceService().save_generated_workout(
+        session, user_id, generated_workout, coaching=coaching
+    )
 
     expected = sorted(generated_workout.planned_exercises, key=lambda exercise: exercise.exercise_order)
     assert [exercise.exercise_order for exercise in plan.planned_exercises] == [1, 2]
@@ -43,6 +62,7 @@ def test_saves_generated_workout(client_and_session, workout_plan_owner, generat
     assert persisted_plan.workout_title == generated_workout.workout_title
     assert persisted_plan.is_ai_generated is True
     assert persisted_plan.user_id == user_id
+    assert persisted_plan.coaching_explanation == coaching.model_dump(mode="json")
     assert [exercise.id for exercise in persisted_plan.planned_exercises] == returned_exercise_ids
     assert [
         (exercise.exercise_name, exercise.number_of_sets, exercise.number_of_reps, exercise.exercise_order)
@@ -53,12 +73,14 @@ def test_saves_generated_workout(client_and_session, workout_plan_owner, generat
     ]
 
 
-def test_rejects_nonexistent_owner(client_and_session, generated_workout):
+def test_rejects_nonexistent_owner(client_and_session, generated_workout, coaching):
     _, session = client_and_session
     missing_user_id = uuid4()
 
     with pytest.raises(WorkoutPersistenceError) as error:
-        WorkoutPersistenceService().save_generated_workout(session, missing_user_id, generated_workout)
+        WorkoutPersistenceService().save_generated_workout(
+            session, missing_user_id, generated_workout, coaching=coaching
+        )
 
     assert isinstance(error.value.__cause__, IntegrityError)
     assert isinstance(error.value.__cause__.orig, ForeignKeyViolation)
@@ -66,7 +88,7 @@ def test_rejects_nonexistent_owner(client_and_session, generated_workout):
 
 
 def test_rolls_back_plan_and_exercises_after_exercise_insert_fails(
-    client_and_session, workout_plan_owner, generated_workout
+    client_and_session, workout_plan_owner, generated_workout, coaching
 ):
     _, session = client_and_session
     user_id = UUID(workout_plan_owner[0])
@@ -79,7 +101,9 @@ def test_rolls_back_plan_and_exercises_after_exercise_insert_fails(
     )
 
     with pytest.raises(WorkoutPersistenceError) as error:
-        WorkoutPersistenceService().save_generated_workout(session, user_id, generated_workout)
+        WorkoutPersistenceService().save_generated_workout(
+            session, user_id, generated_workout, coaching=coaching
+        )
 
     assert isinstance(error.value.__cause__, IntegrityError)
     assert isinstance(error.value.__cause__.orig, UniqueViolation)
