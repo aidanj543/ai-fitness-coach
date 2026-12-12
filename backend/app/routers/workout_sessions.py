@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -50,4 +51,51 @@ def create_workout_session(
     db.add(session)
     db.commit()
     db.refresh(session)
+    return session
+
+
+
+@router.get(
+    "",
+    response_model=list[WorkoutSessionResponse],
+    status_code=status.HTTP_200_OK,
+)
+def list_my_workout_sessions(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    query = (
+        select(WorkoutSession)
+        .where(WorkoutSession.user_id == current_user.id)
+        .order_by(
+            WorkoutSession.started_at.desc(),
+            WorkoutSession.id,
+        )
+    )
+
+    return db.scalars(query).all()
+
+
+
+@router.get(
+    "/{session_id}",
+    response_model=WorkoutSessionResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_my_workout_session(
+    session_id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WorkoutSession:
+    session = db.scalar(
+        select(WorkoutSession).where(
+            WorkoutSession.id == session_id,
+            WorkoutSession.user_id == current_user.id,
+        )
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workout session not found",
+        )
     return session
