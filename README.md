@@ -10,7 +10,16 @@ A full-stack fitness planning and workout tracking web application that uses a l
 - **Workout safeguards:** Exercise-catalog and equipment validation, set/rep progression limits, adjustments, and validation retries.
 - **Personalized coaching:** Workout-level summaries and exercise-specific explanations saved with new AI-generated plans and available when those plans are reopened.
 - **Workout tracking:** Start and finish or abandon sessions, record performed sets, and review workout history.
-- **Progress visualization:** Summary statistics and activity/training-volume charts.
+- **Exercise performance:** Review total sets, total repetitions,
+  best-set repetitions, maximum logged weight, and sessions per exercise.
+- **Personal records:** Track repetition and external-weight records,
+  historical performance, and changes between completed sessions.
+- **Training consistency:** Compare completed workouts against the
+  weekly target configured in the fitness profile.
+- **Performance insights:** View rule-based coaching observations
+  generated from workout records and weekly consistency data.
+- **Progress dashboard:** Navigate between training summaries,
+  coaching insights, consistency, activity charts, and exercise records.
 - **Dashboard:** Responsive layout, saved workout filtering/sorting, and workout-generation status and error feedback.
 
 ## Technology
