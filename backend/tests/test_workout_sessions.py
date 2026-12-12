@@ -247,3 +247,131 @@ def test_get_workout_session_with_malformed_uuid(client_and_session, workout_pla
     assert response.status_code == 422, response.text
     error, = response.json()["detail"]
     assert error["loc"] == ["path", "session_id"]
+
+
+@pytest.mark.parametrize("finish_status", ["completed", "abandoned"])
+def test_finish_active_workout_session(
+    client_and_session, workout_plan_owner, start_workout_session, finish_status
+):
+    client, db = client_and_session
+    _, headers = workout_plan_owner
+    active = start_workout_session(headers)
+
+    response = client.patch(
+        f"/workout-sessions/{active['id']}/finish",
+        json={"status": finish_status},
+        headers=headers,
+    )
+
+    assert response.status_code == 200, response.text
+    finished = response.json()
+    assert finished["status"] == finish_status
+    assert finished["started_at"] == active["started_at"]
+    assert finished["ended_at"] is not None
+    started_at = datetime.fromisoformat(active["started_at"])
+    ended_at = datetime.fromisoformat(finished["ended_at"])
+    assert ended_at >= started_at
+
+    saved = db.get(WorkoutSession, UUID(active["id"]), populate_existing=True)
+    assert saved is not None
+    assert saved.status == finish_status
+    assert saved.started_at == started_at
+    assert saved.ended_at == ended_at
+
+
+def test_finish_nonexistent_workout_session(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.patch(
+        f"/workout-sessions/{uuid4()}/finish",
+        json={"status": "completed"},
+        headers=headers,
+    )
+
+    assert response.status_code == 404, response.text
+
+
+def test_finish_another_users_workout_session(
+    client_and_session, workout_plan_owner, register_and_login, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    _, other_headers = register_and_login("otherworkoutsessionuser@example.com")
+    other = start_workout_session(other_headers)
+
+    response = client.patch(
+        f"/workout-sessions/{other['id']}/finish",
+        json={"status": "completed"},
+        headers=headers,
+    )
+
+    assert response.status_code == 404, response.text
+
+
+@pytest.mark.parametrize(
+    ("original_status", "requested_status"),
+    [("completed", "abandoned"), ("abandoned", "completed")],
+    ids=["already-completed", "already-abandoned"],
+)
+def test_finish_already_finished_workout_session(
+    client_and_session, workout_plan_owner, original_status, requested_status
+):
+    client, db = client_and_session
+    user_id, headers = workout_plan_owner
+    session_id = uuid4()
+    ended_at = datetime(2025, 1, 1, 12, 30, tzinfo=timezone.utc)
+    db.add(
+        WorkoutSession(
+            id=session_id,
+            user_id=UUID(user_id),
+            started_at=datetime(2025, 1, 1, 12, tzinfo=timezone.utc),
+            ended_at=ended_at,
+            status=original_status,
+        )
+    )
+    db.commit()
+
+    response = client.patch(
+        f"/workout-sessions/{session_id}/finish",
+        json={"status": requested_status},
+        headers=headers,
+    )
+
+    assert response.status_code == 409, response.text
+    saved = db.get(WorkoutSession, session_id, populate_existing=True)
+    assert saved is not None
+    assert saved.status == original_status
+    assert saved.ended_at == ended_at
+
+
+def test_finish_workout_session_rejects_in_progress(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    active = start_workout_session(headers)
+
+    response = client.patch(
+        f"/workout-sessions/{active['id']}/finish",
+        json={"status": "in_progress"},
+        headers=headers,
+    )
+
+    assert response.status_code == 422, response.text
+    error, = response.json()["detail"]
+    assert error["loc"] == ["body", "status"]
+
+
+def test_finish_workout_session_without_authentication(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    active = start_workout_session(headers)
+
+    response = client.patch(
+        f"/workout-sessions/{active['id']}/finish", json={"status": "completed"}
+    )
+
+    assert response.status_code == 401, response.text
