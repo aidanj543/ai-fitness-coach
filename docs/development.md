@@ -116,6 +116,43 @@ npm run dev
 
 The frontend reads `VITE_API_BASE_URL` and defaults to `http://127.0.0.1:8000`. Vite normally serves the app at `http://localhost:5173`; the backend CORS configuration allows that origin.
 
+## Backend health and readiness
+
+The FastAPI backend exposes two monitoring endpoints.
+
+### Liveness
+
+`GET /health`
+
+Returns HTTP 200 when FastAPI is responding.
+
+This endpoint does not check external dependencies.
+
+### Readiness
+
+`GET /ready`
+
+Runs a lightweight PostgreSQL query.
+
+- HTTP 200: database connection is available.
+- HTTP 503: database connection is unavailable.
+
+The readiness endpoint does not require authentication.
+
+### Local verification
+
+```bash
+curl -i http://127.0.0.1:8000/health
+curl -i http://127.0.0.1:8000/ready
+```
+
+### Important limitations
+
+- Database connectivity does not verify migration state.
+- Ollama availability is not a readiness requirement.
+- These endpoints do not verify end-to-end workout generation.
+- Health endpoints must not expose sensitive configuration details.
+
 ## Test database setup
 
 The automated backend tests connect to **`fitness_coach_test`**, not the development database. They reject unexpected database names as a safety guard. Create the test database once using the running Compose service:

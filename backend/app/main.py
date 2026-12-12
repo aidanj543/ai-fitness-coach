@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routers.health import router as health_router
 from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
 from app.routers.fitness_profiles import router as fitness_profiles_router
@@ -27,12 +28,7 @@ app.include_router(fitness_profiles_router)
 app.include_router(workout_plans_router)
 app.include_router(workout_sessions_router)
 app.include_router(ai_workouts_router)
-@app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "service": "ai-fitness-coach-api"
-    }
+app.include_router(health_router)
 
 @app.get("/welcome")
 def welcome():
