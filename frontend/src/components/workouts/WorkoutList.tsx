@@ -62,12 +62,14 @@ export default function WorkoutList({ workouts }: WorkoutListProps) {
       {sortedWorkouts.length === 0 ? (
         <p role="status">No workouts match this filter.</p>
       ) : (
-        sortedWorkouts.map((workout) => (
-          <div key={workout.id}>
-            <WorkoutCard workout={workout} />
-            <Link to={`/workouts/${workout.id}`}>View Workout Details</Link>
-          </div>
-        ))
+        <div className="saved-workout-grid">
+          {sortedWorkouts.map((workout) => (
+            <div className="saved-workout-item" key={workout.id}>
+              <WorkoutCard workout={workout} />
+              <Link to={`/workouts/${workout.id}`}>View Workout Details</Link>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
