@@ -1,0 +1,210 @@
+.workout-history {
+  padding: clamp(16px, 4vw, 32px) clamp(14px, 3vw, 24px) 64px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.history-header,
+.history-toolbar,
+.history-filter,
+.history-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.history-header,
+.history-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.history-header {
+  background: radial-gradient(ellipse at top right, #8044df, transparent 65%),
+    linear-gradient(115deg, #21133e, #452187);
+  color: #ede5ff;
+  border-radius: 20px;
+  padding: clamp(20px, 4vw, 36px);
+  margin-bottom: 32px;
+}
+
+.history-header h1 {
+  color: white;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.12;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.history-header a,
+.history-filter select,
+.history-message button {
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.history-header a {
+  color: white;
+  background: rgb(255 255 255 / 10%);
+  border-color: rgb(255 255 255 / 55%);
+  text-decoration: none;
+}
+
+.history-header a:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+.history-toolbar h2 {
+  margin: 0;
+  font-weight: 650;
+}
+
+.history-filter label,
+.history-duration {
+  font-size: 0.9rem;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.history-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 10px;
+  align-items: center;
+  gap: 12px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+
+.history-list li:hover,
+.history-filter select:hover {
+  border-color: var(--accent);
+}
+
+.history-list li:hover {
+  background: var(--accent-bg);
+}
+
+.history-list li::after {
+  content: "";
+  grid-column: -2;
+  grid-row: 1;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg);
+}
+
+.history-list a {
+  text-decoration: none;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.history-list a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.history-list svg {
+  flex: none;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  color: light-dark(#6930cb, #d4afff);
+}
+
+.history-status {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: start;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 24px;
+  color: var(--text);
+  background: var(--border);
+}
+
+.history-status[data-status="completed"] {
+  color: light-dark(#086344, #92edc8);
+  background: light-dark(#dff8eb, #12382f);
+}
+
+.history-status[data-status="in_progress"] {
+  color: light-dark(#6030b2, #dac1ff);
+  background: var(--accent-bg);
+}
+
+.history-duration {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.history-message {
+  margin-top: 20px;
+  padding: 36px 16px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+}
+
+.history-message button {
+  margin-top: 16px;
+  color: white;
+  background: #6930cb;
+}
+
+.workout-history :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.history-header a:focus-visible {
+  outline-color: white;
+}
+
+@media (max-width: 760px) {
+  .history-filter {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .history-filter select {
+    flex: 1;
+  }
+
+  .history-list li {
+    padding: 16px;
+    grid-template-columns: auto 1fr 10px;
+    gap: 12px;
+  }
+
+  .history-list a {
+    grid-column: 1 / 3;
+  }
+
+  .history-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .history-duration {
+    grid-row: 2;
+  }
+}

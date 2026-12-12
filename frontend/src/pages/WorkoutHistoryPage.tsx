@@ -7,6 +7,8 @@ import { ApiError } from "../services/api";
 import { getWorkoutSessions } from "../services/workoutSessions";
 import type { WorkoutSessionResponse } from "../types/workoutSession";
 
+import "./WorkoutHistoryPage.css";
+
 export default function WorkoutHistoryPage() {
   const { token, logout } = useAuth();
   const navigate = useNavigate();
@@ -59,20 +61,24 @@ export default function WorkoutHistoryPage() {
   }, [token, logout, navigate, loadAttempt]);
 
   return (
-    <main>
-      <h1>Workout History</h1>
-
-      <Link to="/dashboard">Back to Dashboard</Link>
+    <main className="workout-history">
+      <header className="history-header">
+        <div>
+          <h1>Workout History</h1>
+          <p>Select a session to review your workout.</p>
+        </div>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </header>
 
       {loading ? (
-        <p role="status">Loading workout history...</p>
+        <p className="history-message" role="status">Loading workout history...</p>
       ) : error ? (
-        <>
+        <div className="history-message">
           <p role="alert">{error}</p>
           <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
             Retry
           </button>
-        </>
+        </div>
       ) : (
         <WorkoutHistoryList sessions={sessions} />
       )}
