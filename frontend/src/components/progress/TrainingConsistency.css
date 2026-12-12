@@ -1,0 +1,96 @@
+.training-consistency {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: left;
+}
+
+.training-consistency h2,
+.training-consistency h3 {
+  color: var(--text-h);
+}
+
+.training-consistency > p {
+  margin: 12px 0 20px;
+}
+
+.consistency-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.consistency-overview > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.consistency-label {
+  font-size: 0.9rem;
+}
+
+.consistency-overview strong {
+  font-size: 2rem;
+  color: var(--text-h);
+}
+
+.consistency-progress {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.consistency-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
+
+.consistency-weeks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.consistency-week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.consistency-week strong {
+  color: var(--text-h);
+}
+
+.consistency-week span {
+  font-size: 0.8rem;
+}
+
+@media (max-width: 650px) {
+  .training-consistency {
+    padding: 16px;
+  }
+
+  .consistency-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .consistency-weeks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

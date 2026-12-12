@@ -4,11 +4,13 @@ import { Link, useNavigate } from "react-router";
 import ExercisePerformanceSummary from "../components/progress/ExercisePerformanceSummary";
 import ExerciseTrends from "../components/progress/ExerciseTrends";
 import ProgressSummary from "../components/progress/ProgressSummary";
+import TrainingConsistency from "../components/progress/TrainingConsistency";
 import TrainingVolumeChart from "../components/progress/TrainingVolumeChart";
 import WorkoutActivityChart from "../components/progress/WorkoutActivityChart";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getExerciseLogs } from "../services/exerciseLogs";
+import { getMyFitnessProfile } from "../services/fitnessProfiles";
 import { getWorkoutSessions } from "../services/workoutSessions";
 import {
   calculateExercisePerformance,
@@ -20,6 +22,10 @@ import {
 } from "../utils/exerciseTrends";
 import { calculateProgressStats, type ProgressStats } from "../utils/progressStats";
 import { calculateWeeklyProgress, type WeeklyProgress } from "../utils/progressTrends";
+import {
+  calculateTrainingConsistency,
+  type TrainingConsistencyStats,
+} from "../utils/trainingConsistency";
 
 type LoadState =
   | { status: "loading" }
@@ -29,6 +35,7 @@ type LoadState =
       weeklyProgress: WeeklyProgress[];
       exercisePerformance: ExercisePerformance[];
       exerciseTrends: ExerciseTrend[];
+      trainingConsistency: TrainingConsistencyStats | null;
     }
   | { status: "error"; message: string };
 
@@ -48,7 +55,21 @@ export default function ProgressPage() {
       setState({ status: "loading" });
 
       try {
-        const sessions = await getWorkoutSessions(authToken);
+        const [sessions, profile] = await Promise.all([
+          getWorkoutSessions(authToken),
+          getMyFitnessProfile(authToken).catch(
+            (error: unknown) => {
+              // A missing profile is allowed.
+              if (
+                error instanceof ApiError &&
+                error.status === 404
+              ) {
+                return null;
+              }
+              throw error;
+            },
+          ),
+        ]);
         if (!active) return;
 
         const completedSessions = sessions.filter((session) => session.status === "completed");
@@ -74,12 +95,20 @@ export default function ProgressPage() {
             sessionsWithLogs,
           );
 
+          const trainingConsistency = profile
+            ? calculateTrainingConsistency(
+                sessions,
+                profile.days_per_week,
+              )
+            : null;
+
           setState({
             status: "success",
             stats,
             weeklyProgress,
             exercisePerformance,
             exerciseTrends,
+            trainingConsistency,
           });
         }
       } catch (error: unknown) {
@@ -124,6 +153,21 @@ export default function ProgressPage() {
       {state.status === "success" && (
         <>
           <ProgressSummary stats={state.stats} />
+
+          {state.trainingConsistency ? (
+            <TrainingConsistency
+              stats={state.trainingConsistency}
+            />
+          ) : (
+            <section aria-label="Training goal setup">
+              <h2>Weekly Training Goal</h2>
+              <p>
+                Set up your fitness profile to track
+                your weekly workout goal.
+              </p>
+              <Link to="/profile">Set Up Fitness Profile</Link>
+            </section>
+          )}
 
           <WorkoutActivityChart
             data={state.weeklyProgress}
