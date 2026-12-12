@@ -27,6 +27,34 @@ ai-fitness-coach/
 └── docs/
 ```
 
+## Application environments
+
+The application supports development, test, and production
+configuration through environment variables.
+
+### Backend
+
+- `APP_ENV`: development, test, or production.
+- `CORS_ORIGINS`: Comma-separated allowed frontend origins.
+- `DATABASE_URL`: PostgreSQL connection URL.
+- `JWT_SECRET_KEY`: Random 32-byte secret encoded as 64 hex characters.
+- `ACCESS_TOKEN_EXPIRE_MINUTES`: JWT lifetime.
+- `OLLAMA_HOST`: Address of the Ollama server.
+- `OLLAMA_MODEL`: Configured local model.
+
+Production requires explicitly configured HTTPS CORS origins.
+The backend checks that the list is nonempty. Verify that each
+origin uses HTTPS before deploying.
+
+Do not commit actual credentials or production secrets.
+
+### Frontend
+
+`VITE_API_BASE_URL` controls the backend API address.
+
+The variable is embedded at build time and is publicly visible.
+It must contain a browser-accessible API URL.
+
 ## Environment setup
 
 ### Repository root: Docker Compose
@@ -115,6 +143,108 @@ npm run dev
 ```
 
 The frontend reads `VITE_API_BASE_URL` and defaults to `http://127.0.0.1:8000`. Vite normally serves the app at `http://localhost:5173`; the backend CORS configuration allows that origin.
+
+## Full-stack Docker development
+
+The application can run using Docker Compose with three
+containers: PostgreSQL, FastAPI, and React/Nginx.
+
+Ollama runs on the host machine.
+
+### Files
+
+- `compose.yaml`: Existing PostgreSQL configuration
+- `compose.app.yaml`: Backend and frontend services
+- `backend/Dockerfile`: FastAPI runtime image
+- `frontend/Dockerfile`: React build and Nginx image
+- `frontend/nginx.conf`: SPA route fallback
+
+### Start
+
+Ensure root `.env` and `backend/.env` are configured.
+
+From the repository root:
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml up --build -d
+```
+
+### Check status
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml ps
+```
+
+### View logs
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml logs -f backend
+```
+
+### Stop
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml down
+```
+
+This stops the containers without removing the PostgreSQL
+named volume.
+
+Do not use `down -v` unless intentionally deleting database data.
+
+### Networking
+
+- Frontend: localhost:5173
+- Backend: 127.0.0.1:8000
+- PostgreSQL from host: 127.0.0.1:5434
+- PostgreSQL from backend container: db:5432
+- Ollama from backend container:
+  http://host.docker.internal:11434
+
+### Limitations
+
+This setup is for local containerized testing.
+
+It does not yet include public HTTPS, a domain name,
+production secrets management, database backups,
+or hardened production infrastructure.
+
+## Backend health and readiness
+
+The FastAPI backend exposes two monitoring endpoints.
+
+### Liveness
+
+`GET /health`
+
+Returns HTTP 200 when FastAPI is responding.
+
+This endpoint does not check external dependencies.
+
+### Readiness
+
+`GET /ready`
+
+Runs a lightweight PostgreSQL query.
+
+- HTTP 200: database connection is available.
+- HTTP 503: database connection is unavailable.
+
+The readiness endpoint does not require authentication.
+
+### Local verification
+
+```bash
+curl -i http://127.0.0.1:8000/health
+curl -i http://127.0.0.1:8000/ready
+```
+
+### Important limitations
+
+- Database connectivity does not verify migration state.
+- Ollama availability is not a readiness requirement.
+- These endpoints do not verify end-to-end workout generation.
+- Health endpoints must not expose sensitive configuration details.
 
 ## Test database setup
 

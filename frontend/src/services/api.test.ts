@@ -105,6 +105,86 @@ describe("apiRequest", () => {
     await expect(request).rejects.toMatchObject({ status: 0 });
   });
 
+  it("sends an AbortSignal with requests", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ status: "ok" }),
+    );
+
+    await apiRequest("/health");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/health$/),
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+      }),
+    );
+  });
+
+  it("rejects invalid timeout settings", async () => {
+    await expect(
+      apiRequest("/health", { timeoutMs: 0 }),
+    ).rejects.toThrow(
+      "timeoutMs must be a positive number",
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a timed-out request", async () => {
+    vi.useFakeTimers();
+
+    try {
+      fetchMock.mockImplementationOnce(
+        (_input, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => {
+                reject(
+                  new DOMException(
+                    "Aborted",
+                    "AbortError",
+                  ),
+                );
+              },
+              { once: true },
+            );
+          }),
+      );
+
+      const request = apiRequest("/health", {
+        timeoutMs: 100,
+      });
+
+      const assertion = expect(request).rejects.toMatchObject({
+        status: 408,
+      });
+
+      await vi.advanceTimersByTimeAsync(100);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cleans up timers after success", async () => {
+    vi.useFakeTimers();
+
+    try {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ status: "ok" }),
+      );
+
+      await apiRequest("/health", {
+        timeoutMs: 100,
+      });
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns undefined for an HTTP 204 response", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
 

@@ -1,0 +1,89 @@
+.error-boundary {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 75svh;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.error-boundary-card {
+  width: 100%;
+  max-width: 500px;
+  padding: 40px 28px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg);
+}
+
+.error-boundary-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.error-boundary-card h1 {
+  margin: 0 0 16px;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.error-boundary-card p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.error-boundary-actions button,
+.error-boundary-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.error-boundary-actions button {
+  background: var(--accent);
+  color: #fff;
+}
+
+.error-boundary-actions a {
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.error-boundary-actions button:focus-visible,
+.error-boundary-actions a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .error-boundary-card {
+    padding: 28px 18px;
+  }
+
+  .error-boundary-actions {
+    flex-direction: column;
+  }
+}

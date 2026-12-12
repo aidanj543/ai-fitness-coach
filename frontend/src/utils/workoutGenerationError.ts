@@ -19,6 +19,13 @@ export function getWorkoutGenerationError(error: unknown): string {
         "Please try again."
       );
 
+    case 408:
+      return (
+        "Workout generation timed out. The server may still " +
+        "be processing your request. Check your saved workouts " +
+        "before generating another one."
+      );
+
     case 503:
       return (
         "The AI service is temporarily unavailable. " +

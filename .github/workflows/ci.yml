@@ -90,3 +90,76 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+  docker-smoke:
+    name: Docker Integration Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Prepare test-only environment
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_USER=fitness_app
+          POSTGRES_PASSWORD=ci_docker_password
+          POSTGRES_DB=fitness_coach
+          EOF
+
+          cat > backend/.env <<'EOF'
+          APP_ENV=development
+          JWT_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          ACCESS_TOKEN_EXPIRE_MINUTES=30
+          OLLAMA_MODEL=qwen3:4b
+          OLLAMA_TIMEOUT_SECONDS=120
+          EOF
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.app.yaml \
+            config --quiet
+
+      - name: Build and start containers
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.app.yaml \
+            up --build -d --wait \
+            --wait-timeout 180
+
+      - name: Verify backend readiness
+        run: |
+          curl --fail --show-error \
+            http://127.0.0.1:8000/health
+
+          curl --fail --show-error \
+            http://127.0.0.1:8000/ready
+
+      - name: Verify frontend responds
+        run: |
+          curl --fail --show-error \
+            http://127.0.0.1:5173/
+
+      - name: Show diagnostics on failure
+        if: failure()
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.app.yaml \
+            ps
+
+          docker compose \
+            -f compose.yaml \
+            -f compose.app.yaml \
+            logs --tail=100
+
+      - name: Stop containers
+        if: always()
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.app.yaml \
+            down

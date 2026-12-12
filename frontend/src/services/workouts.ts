@@ -7,10 +7,14 @@ import type {
 export function generateWorkout(
   token: string,
 ): Promise<AIWorkoutGenerationResponse> {
-  return apiRequest<AIWorkoutGenerationResponse>("/ai-workouts/generate", {
-    method: "POST",
-    token,
-  });
+  return apiRequest<AIWorkoutGenerationResponse>(
+    "/ai-workouts/generate",
+    {
+      method: "POST",
+      token,
+      timeoutMs: 180_000,
+    },
+  );
 }
 
 export function getWorkoutPlans(
