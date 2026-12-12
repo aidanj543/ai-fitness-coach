@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,6 +13,7 @@ from app.models.workout_plan import WorkoutPlan
 from app.models.workout_session import WorkoutSession
 from app.schemas.workout_session import (
     WorkoutSessionCreate,
+    WorkoutSessionFinish,
     WorkoutSessionResponse,
 )
 
@@ -98,4 +100,39 @@ def get_my_workout_session(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Workout session not found",
         )
+    return session
+
+
+
+@router.patch(
+    "/{session_id}/finish",
+    response_model=WorkoutSessionResponse,
+    status_code=status.HTTP_200_OK,
+)
+def finish_workout_session(
+    session_id: uuid.UUID,
+    payload: WorkoutSessionFinish,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> WorkoutSession:
+    session = db.scalar(
+        select(WorkoutSession)
+        .where(WorkoutSession.id == session_id, WorkoutSession.user_id == current_user.id)
+        .with_for_update()
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workout session not found",
+        )
+    if session.status != "in_progress":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Workout session is already finished",
+        )
+
+    session.status = payload.status
+    session.ended_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(session)
     return session
