@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
 
+from app.models.exercise_log import ExerciseLog
 from app.models.workout_session import WorkoutSession
 
 
@@ -375,3 +377,181 @@ def test_finish_workout_session_without_authentication(
     )
 
     assert response.status_code == 401, response.text
+
+
+@pytest.fixture
+def exercise_log_payload():
+    return {
+        "exercise_name": "Squat",
+        "exercise_order": 1,
+        "set_number": 1,
+        "reps_completed": 8,
+        "weight_kg": "75.25",
+    }
+
+
+def assert_saved_exercise_log(db, log_id, session_id, payload):
+    saved = db.get(ExerciseLog, UUID(log_id), populate_existing=True)
+    assert saved is not None
+    assert saved.workout_session_id == UUID(session_id)
+    assert saved.exercise_name == payload["exercise_name"]
+    assert saved.exercise_order == payload["exercise_order"]
+    assert saved.set_number == payload["set_number"]
+    assert saved.reps_completed == payload["reps_completed"]
+    weight = payload["weight_kg"]
+    assert saved.weight_kg == (Decimal(weight) if weight is not None else None)
+
+
+@pytest.fixture
+def log_exercise_set(client_and_session):
+    client, db = client_and_session
+
+    def log(session_id, headers, payload):
+        response = client.post(
+            f"/workout-sessions/{session_id}/exercise-logs", json=payload, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        result = response.json()
+        assert result == {"id": result["id"], "workout_session_id": session_id, **payload}
+        assert_saved_exercise_log(db, result["id"], session_id, payload)
+        return result["id"]
+
+    return log
+
+
+@pytest.mark.parametrize(
+    ("exercise_name", "weight"),
+    [("Squat", "75.25"), ("Push-up", None)],
+    ids=["weighted", "bodyweight"],
+)
+def test_log_exercise_set(
+    workout_plan_owner, start_workout_session, exercise_log_payload, log_exercise_set,
+    exercise_name, weight,
+):
+    _, headers = workout_plan_owner
+    active = start_workout_session(headers)
+    payload = {**exercise_log_payload, "exercise_name": exercise_name, "weight_kg": weight}
+
+    log_exercise_set(active["id"], headers, payload)
+
+
+def test_log_multiple_distinct_sets(
+    workout_plan_owner, start_workout_session, exercise_log_payload, log_exercise_set
+):
+    _, headers = workout_plan_owner
+    active = start_workout_session(headers)
+    payloads = [
+        exercise_log_payload,
+        {**exercise_log_payload, "set_number": 2},
+        {**exercise_log_payload, "exercise_name": "Lunge", "exercise_order": 2},
+    ]
+
+    log_ids = [log_exercise_set(active["id"], headers, payload) for payload in payloads]
+
+    assert len(set(log_ids)) == len(payloads)
+
+
+def test_log_duplicate_exercise_set_preserves_first_record(
+    client_and_session, workout_plan_owner, start_workout_session,
+    exercise_log_payload, log_exercise_set,
+):
+    client, db = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    first_id = log_exercise_set(session_id, headers, exercise_log_payload)
+
+    response = client.post(
+        f"/workout-sessions/{session_id}/exercise-logs",
+        json={**exercise_log_payload, "reps_completed": 5, "weight_kg": "80.50"},
+        headers=headers,
+    )
+
+    assert response.status_code == 409, response.text
+    assert_saved_exercise_log(db, first_id, session_id, exercise_log_payload)
+    saved_ids = db.scalars(
+        select(ExerciseLog.id).where(ExerciseLog.workout_session_id == UUID(session_id))
+    ).all()
+    assert saved_ids == [UUID(first_id)]
+
+
+@pytest.mark.parametrize("finish_status", ["completed", "abandoned"])
+def test_log_exercise_set_in_finished_session(
+    client_and_session, workout_plan_owner, start_workout_session, exercise_log_payload,
+    finish_status,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    finished = client.patch(
+        f"/workout-sessions/{session_id}/finish", json={"status": finish_status}, headers=headers
+    )
+    assert finished.status_code == 200, finished.text
+
+    response = client.post(
+        f"/workout-sessions/{session_id}/exercise-logs", json=exercise_log_payload, headers=headers
+    )
+
+    assert response.status_code == 409, response.text
+
+
+def test_log_exercise_set_in_nonexistent_session(
+    client_and_session, workout_plan_owner, exercise_log_payload
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.post(
+        f"/workout-sessions/{uuid4()}/exercise-logs", json=exercise_log_payload, headers=headers
+    )
+
+    assert response.status_code == 404, response.text
+
+
+def test_log_exercise_set_in_another_users_session(
+    client_and_session, workout_plan_owner, register_and_login, start_workout_session,
+    exercise_log_payload,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    _, other_headers = register_and_login("otherworkoutsessionuser@example.com")
+    other = start_workout_session(other_headers)
+
+    response = client.post(
+        f"/workout-sessions/{other['id']}/exercise-logs",
+        json=exercise_log_payload,
+        headers=headers,
+    )
+
+    assert response.status_code == 404, response.text
+
+
+def test_log_exercise_set_without_authentication(
+    client_and_session, workout_plan_owner, start_workout_session, exercise_log_payload
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+
+    response = client.post(
+        f"/workout-sessions/{session_id}/exercise-logs", json=exercise_log_payload
+    )
+
+    assert response.status_code == 401, response.text
+
+
+def test_log_exercise_set_with_invalid_data(
+    client_and_session, workout_plan_owner, start_workout_session, exercise_log_payload
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+
+    response = client.post(
+        f"/workout-sessions/{session_id}/exercise-logs",
+        json={**exercise_log_payload, "reps_completed": -1},
+        headers=headers,
+    )
+
+    assert response.status_code == 422, response.text
+    error, = response.json()["detail"]
+    assert error["loc"] == ["body", "reps_completed"]
