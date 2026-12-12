@@ -38,6 +38,7 @@ export default function CoachingInsights({
           <article
             key={insight.id}
             className="coaching-insight-card"
+            data-type={insight.type}
           >
             <span className="coaching-insight-type">
               {typeLabels[insight.type]}

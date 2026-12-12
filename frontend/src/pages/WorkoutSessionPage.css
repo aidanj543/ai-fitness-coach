@@ -1,0 +1,254 @@
+.workout-session {
+  --session-accent: light-dark(#6328bc, #d4afff);
+  --session-danger: light-dark(#aa1d40, #ffacc0);
+  --session-padding: clamp(16px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: clamp(14px, 3vw, 32px) clamp(14px, 3vw, 24px) 64px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-session > header,
+.workout-session > h1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at top right, #8044df, transparent 65%),
+    linear-gradient(115deg, #21133e, #452187);
+}
+
+.workout-session h1 {
+  margin: 0;
+  color: white;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.workout-session :is(h2, h3, h4) {
+  color: var(--text-h);
+  line-height: 1.3;
+  margin: 0;
+  font-weight: 650;
+}
+
+.workout-session h2 {
+  margin-bottom: 14px;
+}
+
+.workout-session a,
+.workout-session button,
+.workout-session input {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  padding: 11px 16px;
+  background: var(--bg);
+  color: var(--text-h);
+  min-height: 48px;
+}
+
+.workout-session a,
+.workout-session button {
+  cursor: pointer;
+  text-decoration: none;
+  justify-self: start;
+}
+
+.workout-session header a {
+  color: white;
+  background: rgb(255 255 255 / 10%);
+  border-color: rgb(255 255 255 / 55%);
+}
+
+.workout-session header a:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+.workout-session :is(article, .session-details, .session-finish) {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: var(--session-padding);
+}
+
+.workout-session dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.workout-session dl div {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.workout-session dt,
+.workout-session th,
+.workout-session label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.workout-session dd {
+  margin: 4px 0 0;
+  color: var(--text-h);
+  font-weight: 650;
+}
+
+.workout-session [data-status="completed"] {
+  color: light-dark(#096344, #92edc8);
+}
+
+.workout-session [data-status="in_progress"] {
+  color: var(--session-accent);
+}
+
+.workout-session article {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.workout-session article > h3 {
+  color: var(--session-accent);
+}
+
+.workout-session table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+
+.workout-session :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 4px;
+}
+
+.workout-session td {
+  color: var(--text-h);
+}
+
+.workout-session form {
+  margin-top: 12px;
+  padding: clamp(12px, 2vw, 20px);
+  background: var(--accent-bg);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  gap: 6px 16px;
+  align-items: end;
+}
+
+.workout-session form h4 {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+}
+
+.workout-session label {
+  grid-row: 2;
+  color: var(--text-h);
+}
+
+.workout-session input {
+  width: 100%;
+  min-width: 0;
+  grid-row: 3;
+}
+
+.workout-session form button {
+  grid-area: 3 / 3;
+}
+
+.workout-session button {
+  background: #6930cb;
+  border-color: transparent;
+  color: white;
+  font-weight: 600;
+}
+
+.workout-session button:hover:not(:disabled) {
+  background: #5122a5;
+}
+
+.workout-session .session-cancel,
+.workout-session .session-abandon {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text-h);
+}
+
+.workout-session .session-abandon,
+.workout-session [data-status="abandoned"] {
+  color: var(--session-danger);
+}
+
+.workout-session .session-finish :is(.session-abandon, .session-cancel):hover:not(:disabled) {
+  background: var(--bg);
+  border-color: currentColor;
+}
+
+.workout-session :disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.workout-session :focus-visible {
+  outline: 3px solid var(--session-accent);
+  outline-offset: 3px;
+}
+
+.workout-session header a:focus-visible {
+  outline-color: white;
+}
+
+.session-finish > div {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.session-finish p {
+  flex-basis: 100%;
+}
+
+.workout-session :is([role="alert"], [role="status"]) {
+  grid-column: 1 / -1;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.workout-session [role="alert"] {
+  margin-top: 12px;
+  color: var(--session-danger);
+  background: rgb(218 40 80 / 9%);
+}
+
+@media (max-width: 760px) {
+  .workout-session form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workout-session form :is(input, h4) {
+    margin-bottom: 8px;
+  }
+
+  .session-finish button {
+    width: 100%;
+  }
+}

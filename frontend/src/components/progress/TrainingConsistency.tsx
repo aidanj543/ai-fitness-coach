@@ -76,6 +76,7 @@ export default function TrainingConsistency({ stats }: Props) {
         {stats.weeks.map((week) => (
           <article
             className="consistency-week"
+            data-met={week.goalMet}
             key={week.weekStart}
           >
             <time dateTime={week.weekStart}>

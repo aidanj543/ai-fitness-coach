@@ -13,6 +13,8 @@ import type { WorkoutSessionFinish, WorkoutSessionResponse } from "../types/work
 import type { ExerciseLogResponse } from "../types/exerciseLog";
 import type { WorkoutPlanResponse } from "../types/workout";
 
+import "./WorkoutSessionPage.css";
+
 interface SessionData {
   session: WorkoutSessionResponse;
   plan: WorkoutPlanResponse | null;
@@ -417,7 +419,7 @@ export default function WorkoutSessionPage() {
 
   if (!sessionId) {
     return (
-      <main>
+      <main className="workout-session">
         <h1>Workout Session</h1>
         <p role="alert">Invalid workout session.</p>
         <Link to="/dashboard">Back to Dashboard</Link>
@@ -427,7 +429,7 @@ export default function WorkoutSessionPage() {
 
   if (loadState.status === "loading") {
     return (
-      <main>
+      <main className="workout-session">
         <h1>Workout Session</h1>
         <p role="status">Loading workout session...</p>
         <Link to="/dashboard">Back to Dashboard</Link>
@@ -437,7 +439,7 @@ export default function WorkoutSessionPage() {
 
   if (loadState.status === "error") {
     return (
-      <main>
+      <main className="workout-session">
         <h1>Workout Session</h1>
 
         <p role="alert">{loadState.message}</p>
@@ -454,13 +456,13 @@ export default function WorkoutSessionPage() {
   const { session, plan, logs } = loadState.data;
 
   return (
-    <main>
+    <main className="workout-session">
       <header>
         <h1>Workout Session</h1>
         <Link to="/dashboard">Back to Dashboard</Link>
       </header>
 
-      <section aria-labelledby="session-details-heading">
+      <section className="session-details" aria-labelledby="session-details-heading">
         <h2 id="session-details-heading">
           Session Details
         </h2>
@@ -468,21 +470,27 @@ export default function WorkoutSessionPage() {
         {plan && <h3>{plan.workout_title}</h3>}
 
         <dl>
-          <dt>Status</dt>
-          <dd>{formatStatus(session.status)}</dd>
+          <div>
+            <dt>Status</dt>
+            <dd data-status={session.status}>{formatStatus(session.status)}</dd>
+          </div>
 
-          <dt>Started</dt>
-          <dd>{formatDate(session.started_at)}</dd>
+          <div>
+            <dt>Started</dt>
+            <dd>{formatDate(session.started_at)}</dd>
+          </div>
 
           {session.ended_at && (
-            <>
+            <div>
               <dt>Finished</dt>
               <dd>{formatDate(session.ended_at)}</dd>
-            </>
+            </div>
           )}
 
-          <dt>Recorded Sets</dt>
-          <dd>{logs.length}</dd>
+          <div>
+            <dt>Recorded Sets</dt>
+            <dd>{logs.length}</dd>
+          </div>
         </dl>
       </section>
 
@@ -510,7 +518,7 @@ export default function WorkoutSessionPage() {
       )}
 
       {session.status === "in_progress" && (
-        <section aria-labelledby="finish-workout-heading">
+        <section className="session-finish" aria-labelledby="finish-workout-heading">
           <h2 id="finish-workout-heading">Finish Your Workout</h2>
 
           {confirmAction === null ? (
@@ -526,6 +534,7 @@ export default function WorkoutSessionPage() {
               <button
                 type="button"
                 disabled={finishing}
+                className="session-abandon"
                 onClick={() => setConfirmAction("abandoned")}
               >
                 Abandon Workout
@@ -542,6 +551,7 @@ export default function WorkoutSessionPage() {
               <button
                 type="button"
                 disabled={finishing}
+                className={confirmAction === "abandoned" ? "session-abandon" : undefined}
                 onClick={() => void handleFinishWorkout(confirmAction)}
               >
                 {finishing ? "Finishing Workout..." : "Confirm"}
@@ -550,6 +560,7 @@ export default function WorkoutSessionPage() {
               <button
                 type="button"
                 disabled={finishing}
+                className="session-cancel"
                 onClick={() => setConfirmAction(null)}
               >
                 Cancel
