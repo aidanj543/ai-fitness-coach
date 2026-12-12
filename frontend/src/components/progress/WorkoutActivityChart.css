@@ -6,7 +6,7 @@
   list-style: none;
 }
 
-.workout-activity-week {
+.workout-activity-day {
   flex: 1 0 5.4rem;
   font-size: 0.85rem;
   line-height: 1.35;
@@ -34,7 +34,7 @@
   border-radius: 0.25rem 0.25rem 0 0;
 }
 
-.workout-activity-week time {
+.workout-activity-day time {
   display: block;
   margin-top: 0.5rem;
 }

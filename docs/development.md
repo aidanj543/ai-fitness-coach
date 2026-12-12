@@ -214,7 +214,7 @@ authenticated workout session and exercise log endpoints.
 2. It fetches exercise logs for completed sessions.
 3. Pure TypeScript utilities calculate:
    - Aggregate training statistics
-   - Weekly activity and training volume
+   - Daily activity and training volume by local completion date
    - Per-exercise performance summaries
    - Personal records and session comparisons
    - Weekly goal progress and consistency streaks
