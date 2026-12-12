@@ -1,3 +1,5 @@
+from statistics import median_low
+
 from app.schemas.ai_workout import GeneratedWorkout, WorkoutGenerationContext
 
 
@@ -17,9 +19,14 @@ class ProgressionValidator:
         workout: GeneratedWorkout,
         context: WorkoutGenerationContext,
     ) -> GeneratedWorkout:
-        # History is ordered newest first. Use the first session containing each exercise.
+        # Select the most recently completed session containing each exercise.
         recent_exercises: dict[str, list[int]] = {}
-        for session in context.workout_history.workouts:
+        sessions = sorted(
+            context.workout_history.workouts,
+            key=lambda session: session.ended_at,
+            reverse=True,
+        )
+        for session in sessions:
             grouped: dict[str, list[int]] = {}
             for log in session.exercises:
                 name = log.exercise_name.strip().casefold()
@@ -33,13 +40,22 @@ class ProgressionValidator:
             if not previous_reps:
                 continue
 
-            allowed_sets = len(previous_reps) + self.max_additional_sets
-            allowed_reps = max(previous_reps) + self.max_additional_reps
+            previous_sets = len(previous_reps)
+            allowed_sets = previous_sets + self.max_additional_sets
+            if all(reps == 0 for reps in previous_reps):
+                raise ValueError(
+                    f"Insufficient completed repetitions for {exercise.exercise_name}: "
+                    "cannot determine a progression baseline"
+                )
+
             if exercise.number_of_sets > allowed_sets:
                 raise ValueError(
                     f"Excessive set progression for {exercise.exercise_name}: "
                     f"maximum {allowed_sets} sets"
                 )
+
+            typical_reps = int(median_low(previous_reps))
+            allowed_reps = typical_reps + self.max_additional_reps
             if exercise.number_of_reps > allowed_reps:
                 raise ValueError(
                     f"Excessive rep progression for {exercise.exercise_name}: "
