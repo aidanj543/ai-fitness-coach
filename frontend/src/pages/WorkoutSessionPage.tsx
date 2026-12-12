@@ -1,25 +1,424 @@
 
-import { Link, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+
+import { useAuth } from "../hooks/useAuth";
+import { ApiError } from "../services/api";
+import { getWorkoutSession } from "../services/workoutSessions";
+import { getExerciseLogs } from "../services/exerciseLogs";
+import { getWorkoutPlan } from "../services/workouts";
+
+import type { WorkoutSessionResponse } from "../types/workoutSession";
+import type { ExerciseLogResponse } from "../types/exerciseLog";
+import type { WorkoutPlanResponse } from "../types/workout";
+
+interface SessionData {
+  session: WorkoutSessionResponse;
+  plan: WorkoutPlanResponse | null;
+  logs: ExerciseLogResponse[];
+}
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "success"; data: SessionData }
+  | { status: "error"; message: string };
+
+function formatDate(date: string): string {
+  return new Date(date).toLocaleString();
+}
+
+function formatStatus(status: string): string {
+  return status.replaceAll("_", " ");
+}
+
+function formatWeight(weight: string | null): string {
+  return weight === null ? "Bodyweight" : `${weight} kg`;
+}
+
+function RecordedSets({
+  logs,
+}: {
+  logs: ExerciseLogResponse[];
+}) {
+  const sortedLogs = [...logs].sort(
+    (a, b) => a.set_number - b.set_number,
+  );
+
+  if (sortedLogs.length === 0) {
+    return <p>No sets recorded yet.</p>;
+  }
+
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Set</th>
+          <th scope="col">Reps</th>
+          <th scope="col">Weight</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {sortedLogs.map((log) => (
+          <tr key={log.id}>
+            <td>{log.set_number}</td>
+            <td>{log.reps_completed}</td>
+            <td>{formatWeight(log.weight_kg)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function PlannedWorkout({
+  plan,
+  logs,
+}: {
+  plan: WorkoutPlanResponse;
+  logs: ExerciseLogResponse[];
+}) {
+  const exercises = [...plan.planned_exercises].sort(
+    (a, b) => a.exercise_order - b.exercise_order,
+  );
+
+  return (
+    <section aria-labelledby="planned-exercises-heading">
+      <h2 id="planned-exercises-heading">
+        Planned Exercises
+      </h2>
+
+      {exercises.length === 0 && (
+        <p>No exercises are included in this plan.</p>
+      )}
+
+      {exercises.map((exercise) => {
+        const exerciseLogs = logs.filter(
+          (log) =>
+            log.exercise_order === exercise.exercise_order,
+        );
+
+        return (
+          <article key={exercise.id}>
+            <h3>
+              {exercise.exercise_order}.{" "}
+              {exercise.exercise_name}
+            </h3>
+
+            <p>
+              Target: {exercise.number_of_sets} sets ×{" "}
+              {exercise.number_of_reps} reps
+            </p>
+
+            <p>
+              Recorded sets: {exerciseLogs.length}
+            </p>
+
+            <RecordedSets logs={exerciseLogs} />
+          </article>
+        );
+      })}
+
+      {logs.some(
+        (log) =>
+          !exercises.some(
+            (exercise) =>
+              exercise.exercise_order === log.exercise_order,
+          ),
+      ) && (
+        <section aria-labelledby="other-logs-heading">
+          <h3 id="other-logs-heading">
+            Other Recorded Exercises
+          </h3>
+
+          <UnplannedExercises
+            logs={logs.filter(
+              (log) =>
+                !exercises.some(
+                  (exercise) =>
+                    exercise.exercise_order === log.exercise_order,
+                ),
+            )}
+          />
+        </section>
+      )}
+    </section>
+  );
+}
+
+function UnplannedExercises({
+  logs,
+}: {
+  logs: ExerciseLogResponse[];
+}) {
+  const groupedExercises = new Map<
+    number,
+    ExerciseLogResponse[]
+  >();
+
+  for (const log of logs) {
+    const existing = groupedExercises.get(log.exercise_order);
+
+    if (existing) {
+      existing.push(log);
+    } else {
+      groupedExercises.set(log.exercise_order, [log]);
+    }
+  }
+
+  const sortedGroups = [...groupedExercises.entries()].sort(
+    ([orderA], [orderB]) => orderA - orderB,
+  );
+
+  if (sortedGroups.length === 0) {
+    return <p>No exercise sets have been recorded yet.</p>;
+  }
+
+  return (
+    <div>
+      {sortedGroups.map(([exerciseOrder, exerciseLogs]) => (
+        <article key={exerciseOrder}>
+          <h3>
+            {exerciseOrder}.{" "}
+            {exerciseLogs[0].exercise_name}
+          </h3>
+
+          <p>
+            Recorded sets: {exerciseLogs.length}
+          </p>
+
+          <RecordedSets logs={exerciseLogs} />
+        </article>
+      ))}
+    </div>
+  );
+}
 
 export default function WorkoutSessionPage() {
   const { sessionId } = useParams<{
     sessionId: string;
   }>();
 
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [loadState, setLoadState] = useState<LoadState>({
+    status: "loading",
+  });
+
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!token || !sessionId) {
+      return;
+    }
+
+    let active = true;
+
+    async function loadSession() {
+      if (!token || !sessionId) {
+        return;
+      }
+
+      setLoadState({ status: "loading" });
+
+      try {
+        // Load the workout session first.
+        const workoutSession = await getWorkoutSession(
+          token,
+          sessionId,
+        );
+
+        if (!active) return;
+
+        // Retrieve previously recorded exercise sets.
+        const exerciseLogs = await getExerciseLogs(
+          token,
+          sessionId,
+        );
+
+        if (!active) return;
+
+        // A session may or may not have a linked plan.
+        let workoutPlan: WorkoutPlanResponse | null = null;
+
+        if (workoutSession.workout_plan_id) {
+          try {
+            workoutPlan = await getWorkoutPlan(
+              token,
+              workoutSession.workout_plan_id,
+            );
+          } catch (error: unknown) {
+            // The session may outlive its original plan.
+            if (
+              !(error instanceof ApiError) ||
+              error.status !== 404
+            ) {
+              throw error;
+            }
+          }
+        }
+
+        if (!active) return;
+
+        setLoadState({
+          status: "success",
+          data: {
+            session: workoutSession,
+            plan: workoutPlan,
+            logs: exerciseLogs,
+          },
+        });
+      } catch (error: unknown) {
+        if (!active) return;
+
+        if (
+          error instanceof ApiError &&
+          error.status === 401
+        ) {
+          logout();
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        if (
+          error instanceof ApiError &&
+          error.status === 404
+        ) {
+          setLoadState({
+            status: "error",
+            message: "Workout session not found.",
+          });
+          return;
+        }
+
+        setLoadState({
+          status: "error",
+          message:
+            error instanceof ApiError
+              ? error.message
+              : "Unable to load workout session. Please try again.",
+        });
+      }
+    }
+
+    void loadSession();
+
+    return () => {
+      active = false;
+    };
+  }, [token, sessionId, loadAttempt, logout, navigate]);
+
+  function retryLoad() {
+    setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  if (!sessionId) {
+    return (
+      <main>
+        <h1>Workout Session</h1>
+        <p role="alert">Invalid workout session.</p>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </main>
+    );
+  }
+
+  if (loadState.status === "loading") {
+    return (
+      <main>
+        <h1>Workout Session</h1>
+        <p role="status">Loading workout session...</p>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </main>
+    );
+  }
+
+  if (loadState.status === "error") {
+    return (
+      <main>
+        <h1>Workout Session</h1>
+
+        <p role="alert">{loadState.message}</p>
+
+        <button type="button" onClick={retryLoad}>
+          Retry
+        </button>
+
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </main>
+    );
+  }
+
+  const { session, plan, logs } = loadState.data;
+
   return (
     <main>
-      <h1>Workout Session</h1>
+      <header>
+        <h1>Workout Session</h1>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </header>
 
-      <p>Session ID: {sessionId}</p>
+      <section aria-labelledby="session-details-heading">
+        <h2 id="session-details-heading">
+          Session Details
+        </h2>
 
-      <p>
-        Your workout has started. Exercise tracking
-        will appear here.
-      </p>
+        {plan && <h3>{plan.workout_title}</h3>}
 
-      <Link to="/dashboard">
-        Back to Dashboard
-      </Link>
+        <dl>
+          <dt>Status</dt>
+          <dd>{formatStatus(session.status)}</dd>
+
+          <dt>Started</dt>
+          <dd>{formatDate(session.started_at)}</dd>
+
+          {session.ended_at && (
+            <>
+              <dt>Finished</dt>
+              <dd>{formatDate(session.ended_at)}</dd>
+            </>
+          )}
+
+          <dt>Recorded Sets</dt>
+          <dd>{logs.length}</dd>
+        </dl>
+      </section>
+
+      {plan ? (
+        <PlannedWorkout plan={plan} logs={logs} />
+      ) : (
+        <section aria-labelledby="unplanned-heading">
+          <h2 id="unplanned-heading">
+            Recorded Exercises
+          </h2>
+
+          <p>
+            This session is not linked to an available
+            workout plan.
+          </p>
+
+          <UnplannedExercises logs={logs} />
+        </section>
+      )}
+
+      {session.status === "in_progress" && (
+        <p>
+          This workout is still in progress.
+          Exercise logging will be added next.
+        </p>
+      )}
+
+      {session.status === "completed" && (
+        <p role="status">
+          This workout has been completed.
+        </p>
+      )}
+
+      {session.status === "abandoned" && (
+        <p role="status">
+          This workout was abandoned.
+        </p>
+      )}
     </main>
   );
 }
