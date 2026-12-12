@@ -97,6 +97,54 @@ npm run dev
 
 Visit `http://localhost:5173` (the normal Vite development address).
 
+## Full-stack Docker setup
+
+The application can run with Docker Compose:
+
+- PostgreSQL 18 database
+- FastAPI backend
+- React frontend served by Nginx
+
+Ollama runs separately on the host computer.
+
+### Prerequisites
+
+- Docker Desktop with Compose
+- Ollama with the configured model
+- Root `.env` with PostgreSQL credentials
+- `backend/.env` with JWT and application settings
+
+### Start
+
+From the repository root:
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml up --build -d
+```
+
+### Application addresses
+
+- Frontend: http://localhost:5173
+- Backend: http://127.0.0.1:8000
+- API documentation: http://127.0.0.1:8000/docs
+- Readiness: http://127.0.0.1:8000/ready
+
+### Stop
+
+```bash
+docker compose -f compose.yaml -f compose.app.yaml down
+```
+
+This preserves the PostgreSQL named volume.
+
+### Limitations
+
+This configuration is designed for local containerized use.
+
+Public production deployment requires additional work,
+including HTTPS, secret management, database backups,
+container hardening, and deployment monitoring.
+
 ## Tests
 
 The backend tests use a **separate** PostgreSQL database named `fitness_coach_test`. Set it up and migrate it before running pytest. See [Developer Guide](docs/development.md#test-database-setup).
@@ -116,6 +164,7 @@ npm run build
 | Endpoint | Description |
 | --- | --- |
 | `GET /health` | Backend health check |
+| `GET /ready` | PostgreSQL connectivity check (200 if available, 503 if unavailable) |
 | `POST /auth/register` | Register account |
 | `POST /auth/login` | Obtain access token |
 | `POST /fitness-profiles` | Create fitness profile |

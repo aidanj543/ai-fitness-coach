@@ -1,6 +1,7 @@
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -81,7 +82,32 @@ def get_app_settings() -> AppSettings:
         if origin.strip()
     ]
 
-    if environment == "production" and not any(origins):
-        raise ValueError("CORS_ORIGINS must be configured in production")
+    if not origins or not all(origins):
+        raise ValueError(
+            "CORS_ORIGINS must contain at least one origin"
+        )
+
+    if environment == "production":
+        for origin in origins:
+            try:
+                parsed = urlsplit(origin)
+                # Reading port validates its syntax and range.
+                port = parsed.port
+            except ValueError as exc:
+                raise ValueError("CORS_ORIGINS contains an invalid URL") from exc
+
+            if (
+                parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.path
+                or port == 0
+                or parsed.netloc.endswith(":")
+                or any(char in origin for char in "*?#\\")
+                or any(char.isspace() or not char.isprintable() for char in origin)
+            ):
+                raise ValueError(
+                    "Production CORS_ORIGINS must contain only explicit HTTPS origins"
+                )
 
     return AppSettings(environment=environment, cors_origins=origins)
