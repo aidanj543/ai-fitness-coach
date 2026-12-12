@@ -11,6 +11,8 @@ import type {
   AIWorkoutGenerationResponse,
   WorkoutPlanResponse,
 } from "../types/workout";
+import { getWorkoutGenerationError } from "../utils/workoutGenerationError";
+import "./DashboardPage.css";
 
 type ProfileState =
   | { status: "loading" }
@@ -29,6 +31,7 @@ export default function DashboardPage() {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [generating, setGenerating] = useState(false);
+  const [generationTakingLong, setGenerationTakingLong] = useState(false);
   const generationInProgress = useRef(false);
   const [generatedWorkout, setGeneratedWorkout] =
     useState<AIWorkoutGenerationResponse | null>(null);
@@ -119,146 +122,284 @@ export default function DashboardPage() {
 
     generationInProgress.current = true;
     setGenerating(true);
+    setGenerationTakingLong(false);
     setGenerationError("");
     setGeneratedWorkout(null);
+
+    const slowRequestTimer = window.setTimeout(() => {
+      setGenerationTakingLong(true);
+    }, 15_000);
 
     try {
       const workout = await generateWorkout(token);
       setGeneratedWorkout(workout);
       setWorkoutListRevision((revision) => revision + 1);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        switch (err.status) {
-          case 401:
-            redirectToLogin();
-            return;
-          case 422:
-            setGenerationError(
-              "The AI generated an invalid workout. Please try again.",
-            );
-            return;
-          case 503:
-            setGenerationError(
-              "AI workout generation is temporarily unavailable. " +
-                "Check that Ollama is running and try again.",
-            );
-            return;
-          case 0:
-            setGenerationError(
-              "Unable to connect to the server. Please check your connection.",
-            );
-            return;
-          default:
-            setGenerationError(
-              "Something went wrong while generating your workout.",
-            );
-        }
-      } else {
-        setGenerationError(
-          "An unexpected error occurred. Please try again.",
-        );
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        redirectToLogin();
+        return;
       }
+
+      setGenerationError(getWorkoutGenerationError(error));
     } finally {
+      window.clearTimeout(slowRequestTimer);
       generationInProgress.current = false;
       setGenerating(false);
+      setGenerationTakingLong(false);
     }
   }
 
-  return (
-    <main>
-      <h1>AI Fitness Coach</h1>
-      <h2>Dashboard</h2>
-      <p>Welcome to your fitness dashboard!</p>
-      <nav aria-label="Dashboard navigation">
-        <ul>
-          <li><Link to="/workout-history">Workout History</Link></li>
-          <li><Link to="/progress">Progress</Link></li>
-        </ul>
-      </nav>
-      {state.status === "loading" && <p role="status">Loading your fitness profile…</p>}
-      {state.status === "missing" && (
-        <section aria-labelledby="profile-setup-heading">
-          <h3 id="profile-setup-heading">Set up your fitness profile</h3>
-          <p>
-            Share your fitness goal, experience, schedule, and equipment so
-            AI Fitness Coach can suggest workouts that fit you.
-          </p>
-          <Link to="/profile">Complete Profile</Link>
-        </section>
-      )}
-      {state.status === "error" && (
-        <>
-          <p role="alert">{state.message}</p>
-          <button type="button" onClick={retryLoad}>Retry</button>
-        </>
-      )}
-      {state.status === "ready" && (
-        <section aria-labelledby="fitness-profile-heading">
-          <h3 id="fitness-profile-heading">Fitness Profile</h3>
-          <dl>
-            <dt>Fitness goal</dt>
-            <dd>{formatProfileLabel(state.profile.fitness_goal)}</dd>
-            <dt>Experience level</dt>
-            <dd>{formatProfileLabel(state.profile.experience_level)}</dd>
-            <dt>Days per week</dt>
-            <dd>{state.profile.days_per_week}</dd>
-            <dt>Session duration</dt>
-            <dd>{state.profile.session_minutes} minutes</dd>
-            <dt>Available equipment</dt>
-            <dd>{state.profile.equipment_available.join(", ") || "None (bodyweight only)"}</dd>
-          </dl>
-          <Link to="/profile">Edit Profile</Link>
-          <div>
-            <button
-              type="button"
-              onClick={handleGenerateWorkout}
-              disabled={generating}
-            >
-              {generating ? "Generating your workout..." : "Generate AI Workout"}
-            </button>
-            {generating && (
-              <p role="status">
-                We’re building a workout based on your fitness profile. This can
-                take around 10 seconds, sometimes longer.
-              </p>
-            )}
-            {generationError && <p role="alert">{generationError}</p>}
-            {generatedWorkout && (
-              <section aria-label="Generated workout">
-                <p role="status">
-                  Your workout was generated and saved successfully!
-                </p>
+  const savedWorkoutCount = savedWorkouts.length;
+  const aiWorkoutCount = savedWorkouts.filter((workout) => workout.is_ai_generated).length;
 
-                <WorkoutCard
-                  workout={generatedWorkout}
-                  coaching={generatedWorkout.coaching}
-                />
-              </section>
-            )}
-          </div>
+  return (
+    <main className="dashboard">
+      <header className="dashboard-header">
+        <div>
+          <h1>AI Fitness Coach</h1>
+          <p>Your personalized training dashboard</p>
+        </div>
+
+        <button type="button" onClick={logout}>
+          Log Out
+        </button>
+      </header>
+
+      <nav
+        className="dashboard-navigation"
+        aria-label="Dashboard navigation"
+      >
+        <Link to="/workout-history">Workout History</Link>
+        <Link to="/progress">Progress</Link>
+        <a href="#saved-workouts-heading">Saved Workouts</a>
+      </nav>
+
+      <section
+        className="dashboard-overview"
+        aria-label="Workout overview"
+      >
+        <div className="dashboard-stat">
+          <span className="dashboard-stat-label">
+            Saved Workouts
+          </span>
+          <strong>
+            {loadingWorkouts ? "—" : savedWorkoutCount}
+          </strong>
+        </div>
+
+        <div className="dashboard-stat">
+          <span className="dashboard-stat-label">
+            AI-Generated Plans
+          </span>
+          <strong>
+            {loadingWorkouts ? "—" : aiWorkoutCount}
+          </strong>
+        </div>
+      </section>
+
+      <div className="dashboard-grid">
+        <section
+          className="dashboard-panel"
+          aria-labelledby="fitness-profile-heading"
+        >
+          <h2 id="fitness-profile-heading">
+            Fitness Profile
+          </h2>
+
+          {state.status === "loading" && (
+            <p role="status">
+              Loading your fitness profile…
+            </p>
+          )}
+
+          {state.status === "missing" && (
+            <>
+              <p>
+                Set up your fitness profile to receive
+                personalized workout recommendations.
+              </p>
+
+              <Link to="/profile">
+                Complete Profile
+              </Link>
+            </>
+          )}
+
+          {state.status === "error" && (
+            <>
+              <p role="alert">{state.message}</p>
+
+              <button type="button" onClick={retryLoad}>
+                Retry
+              </button>
+            </>
+          )}
+
+          {state.status === "ready" && (
+            <>
+              <dl className="dashboard-profile-details">
+                <div>
+                  <dt>Fitness Goal</dt>
+                  <dd>
+                    {formatProfileLabel(
+                      state.profile.fitness_goal
+                    )}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Experience</dt>
+                  <dd>
+                    {formatProfileLabel(
+                      state.profile.experience_level
+                    )}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Days Per Week</dt>
+                  <dd>{state.profile.days_per_week}</dd>
+                </div>
+
+                <div>
+                  <dt>Session Duration</dt>
+                  <dd>
+                    {state.profile.session_minutes} minutes
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Equipment</dt>
+                  <dd>
+                    {state.profile.equipment_available.join(
+                      ", "
+                    ) || "Bodyweight only"}
+                  </dd>
+                </div>
+              </dl>
+
+              <Link to="/profile">
+                Edit Profile
+              </Link>
+            </>
+          )}
+        </section>
+
+        <section
+          className="dashboard-panel"
+          aria-labelledby="workout-generator-heading"
+        >
+          <h2 id="workout-generator-heading">
+            AI Workout Generator
+          </h2>
+
+          <p>
+            Create a personalized workout using your
+            fitness profile and recent workout history.
+          </p>
+
+          <button
+            type="button"
+            className="dashboard-primary-button"
+            onClick={handleGenerateWorkout}
+            disabled={generating || state.status !== "ready"}
+            aria-busy={generating}
+          >
+            {generating
+              ? "Generating your workout..."
+              : "Generate AI Workout"}
+          </button>
+
+          {state.status === "missing" && (
+            <p>
+              Complete your fitness profile to enable
+              AI workout generation.
+            </p>
+          )}
+
+          {generating && (
+            <div role="status" aria-live="polite">
+              {generationTakingLong ? (
+                <p>
+                  Still working on your workout.
+                  Your local AI model is taking longer
+                  than usual.
+                </p>
+              ) : (
+                <p>
+                  Generating a workout based on your
+                  goals and recent training history...
+                </p>
+              )}
+            </div>
+          )}
+
+          {generationError && (
+            <p role="alert">{generationError}</p>
+          )}
+        </section>
+      </div>
+
+      {generatedWorkout && (
+        <section
+          className="dashboard-panel"
+          aria-label="Generated workout"
+        >
+          <h2>Newly Generated Workout</h2>
+
+          <p role="status">
+            Your workout was generated and saved
+            successfully!
+          </p>
+
+          <WorkoutCard
+            workout={generatedWorkout}
+            coaching={generatedWorkout.coaching}
+          />
+
+          <Link to={`/workouts/${generatedWorkout.id}`}>
+            View Workout Details
+          </Link>
         </section>
       )}
-      <section aria-labelledby="saved-workouts-heading">
-        <h3 id="saved-workouts-heading">Saved Workouts</h3>
-        {loadingWorkouts && <p role="status">Loading saved workouts…</p>}
+
+      <section
+        className="dashboard-panel dashboard-saved"
+        aria-labelledby="saved-workouts-heading"
+      >
+        <div className="dashboard-section-header">
+          <h2 id="saved-workouts-heading">
+            Saved Workouts
+          </h2>
+        </div>
+
+        {loadingWorkouts && (
+          <p role="status">
+            Loading saved workouts…
+          </p>
+        )}
+
         {!loadingWorkouts && workoutListError && (
           <>
             <p role="alert">{workoutListError}</p>
+
             <button
               type="button"
-              onClick={() => setWorkoutListRevision((revision) => revision + 1)}
+              onClick={() =>
+                setWorkoutListRevision(
+                  (revision) => revision + 1
+                )
+              }
             >
-              Retry loading saved workouts
+              Retry Loading Workouts
             </button>
           </>
         )}
-        <div hidden={loadingWorkouts || Boolean(workoutListError)}>
+
+        {!loadingWorkouts && !workoutListError && (
           <WorkoutList workouts={savedWorkouts} />
-        </div>
+        )}
       </section>
-      <button type="button" onClick={logout}>
-        Log Out
-      </button>
     </main>
   );
 }

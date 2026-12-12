@@ -12,6 +12,7 @@ const workout: WorkoutPlanResponse = {
   user_id: "user-1",
   workout_title: "Full Body Strength",
   is_ai_generated: true,
+  coaching_explanation: null,
   created_at: "2026-12-12T18:30:00Z",
   planned_exercises: [
     {
@@ -77,6 +78,46 @@ describe("WorkoutCard coaching", () => {
     expect(screen.queryByRole("heading", { name: "Your AI Coach" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Why this exercise?" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Bodyweight Squat" })).toBeInTheDocument();
+  });
+
+  it("displays coaching saved with a workout", () => {
+    const savedWorkout: WorkoutPlanResponse = {
+      ...workout,
+      coaching_explanation: coaching,
+    };
+
+    render(<WorkoutCard workout={savedWorkout} />);
+
+    expect(screen.getByText("Based on your recent workout history.")).toBeInTheDocument();
+    expect(screen.getByText("This recommendation maintains your recorded performance."))
+      .toBeInTheDocument();
+  });
+
+  it("does not display coaching when none was saved", () => {
+    const manualWorkout: WorkoutPlanResponse = {
+      ...workout,
+      is_ai_generated: false,
+      coaching_explanation: null,
+    };
+
+    render(<WorkoutCard workout={manualWorkout} />);
+
+    expect(screen.queryByRole("heading", { name: "Your AI Coach" })).not.toBeInTheDocument();
+  });
+
+  it("uses saved coaching unless an explicit coaching prop is provided", () => {
+    const savedWorkout = { ...workout, coaching_explanation: coaching };
+    const { rerender } = render(<WorkoutCard workout={savedWorkout} />);
+
+    expect(screen.getByText(coaching.summary)).toBeInTheDocument();
+    expect(screen.getByText(coaching.exercises[0].explanation)).toBeInTheDocument();
+
+    const explicit = { summary: "Fresh coaching summary.", exercises: [] };
+    rerender(<WorkoutCard workout={savedWorkout} coaching={explicit} />);
+
+    expect(screen.getByText(explicit.summary)).toBeInTheDocument();
+    expect(screen.queryByText(coaching.summary)).not.toBeInTheDocument();
+    expect(screen.queryByText(coaching.exercises[0].explanation)).not.toBeInTheDocument();
   });
 
   it("renders exercise explanations independently of order", () => {

@@ -140,7 +140,10 @@ def generate_ai_workout(
 
     try:
         saved_workout = WorkoutPersistenceService().save_generated_workout(
-            db, user_id, validated_workout
+            db=db,
+            user_id=user_id,
+            workout=validated_workout,
+            coaching=coaching,
         )
     except WorkoutPersistenceError as exc:
         raise HTTPException(
