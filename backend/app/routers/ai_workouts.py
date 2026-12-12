@@ -9,7 +9,9 @@ from app.db.session import get_db
 from app.models.fitness_profile import FitnessProfile
 from app.models.user import User
 from app.schemas.ai_workout import WorkoutGenerationContext
+from app.schemas.ai_workout_response import AIWorkoutGenerationResponse
 from app.schemas.workout_plan import WorkoutPlanResponse
+from app.services.coaching_explanation import CoachingExplanationService
 from app.services.ollama_workout_provider import OllamaWorkoutProvider, WorkoutGenerationError
 from app.services.progression_validator import ProgressionValidator
 from app.services.workout_generator import WorkoutGeneratorService
@@ -62,7 +64,7 @@ def get_workout_generator() -> WorkoutGeneratorService:
 @router.post(
     "/generate",
     status_code=status.HTTP_201_CREATED,
-    response_model=WorkoutPlanResponse,
+    response_model=AIWorkoutGenerationResponse,
 )
 def generate_ai_workout(
     db: Session = Depends(get_db),
@@ -121,6 +123,18 @@ def generate_ai_workout(
         ) from last_validation_error
 
     try:
-        return WorkoutPersistenceService().save_generated_workout(db, user_id, validated_workout)
+        saved_workout = WorkoutPersistenceService().save_generated_workout(
+            db, user_id, validated_workout
+        )
     except WorkoutPersistenceError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+
+    coaching = CoachingExplanationService().explain(validated_workout, context)
+    saved_response = WorkoutPlanResponse.model_validate(saved_workout)
+    return AIWorkoutGenerationResponse(
+        **saved_response.model_dump(),
+        coaching=coaching,
+    )
