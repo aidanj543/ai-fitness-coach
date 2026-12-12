@@ -1,0 +1,106 @@
+.login-page {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(ellipse at top left, var(--accent-bg), transparent 65%),
+    radial-gradient(ellipse at bottom right, var(--accent-bg), transparent 60%);
+}
+
+.login-page .auth-card {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: clamp(22px, 5vw, 44px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--bg);
+  box-shadow: 0 20px 60px rgb(50 20 95 / 12%);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+
+.login-mark {
+  width: 54px;
+  display: block;
+  margin: 0 auto 20px;
+  border-radius: 16px;
+  color: white;
+  background: linear-gradient(135deg, #8044df, #452187);
+}
+
+.login-page h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.login-page form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  text-align: left;
+  margin: 28px 0 22px;
+}
+
+.login-page label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.login-page input,
+.login-page button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text-h);
+  background: var(--bg);
+}
+
+.login-page input::placeholder {
+  color: var(--text);
+}
+
+.login-page button {
+  border: none;
+  background: #6930cb;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-page button:hover:not(:disabled) {
+  background: #5122a5;
+}
+
+.login-page :disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.login-page a {
+  color: light-dark(#6328bc, #d4afff);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.login-page :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.login-page .form-error {
+  color: light-dark(#a31b3c, #ffacbf);
+  background: rgb(218 40 80 / 10%);
+  padding: 10px 14px;
+  border-radius: 10px;
+}
