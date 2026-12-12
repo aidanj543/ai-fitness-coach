@@ -12,6 +12,7 @@ from app.schemas.ai_workout import WorkoutGenerationContext
 from app.schemas.workout_plan import WorkoutPlanResponse
 from app.services.ollama_workout_provider import OllamaWorkoutProvider, WorkoutGenerationError
 from app.services.workout_generator import WorkoutGeneratorService
+from app.services.workout_history_context import WorkoutHistoryContextService
 from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPersistenceService
 from app.services.workout_validator import WorkoutValidator
 from app.core.config import get_ollama_settings
@@ -71,12 +72,19 @@ def generate_ai_workout(
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Fitness profile not found")
 
+    history_service = WorkoutHistoryContextService(db)
+    workout_history = history_service.get_recent_history(
+        user_id=current_user.id,
+        limit=5,
+    )
+
     context = WorkoutGenerationContext(
         fitness_goal=profile.fitness_goal,
         experience_level=profile.experience_level,
         days_per_week=profile.days_per_week,
         session_minutes=profile.session_minutes,
         equipment_available=profile.equipment_available,
+        workout_history=workout_history,
     )
 
     try:
