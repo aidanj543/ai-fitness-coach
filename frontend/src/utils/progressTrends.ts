@@ -4,8 +4,8 @@ import {
   type SessionWithLogs,
 } from "./progressStats";
 
-export interface WeeklyProgress {
-  weekStart: string;
+export interface DailyProgress {
+  date: string;
   completedWorkouts: number;
   totalSets: number;
   weightVolumeKg: number;
@@ -26,43 +26,35 @@ export function getUtcWeekStart(timestamp: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function calculateWeeklyProgress(
+export function calculateDailyProgress(
   sessions: SessionWithLogs[],
-): WeeklyProgress[] {
-  const sessionsByWeek = new Map<string, SessionWithLogs[]>();
+): DailyProgress[] {
+  const sessionsByDay = new Map<string, SessionWithLogs[]>();
 
   for (const entry of sessions) {
-    // Only completed workouts belong in progress trends.
-    if (
-      entry.session.status !== "completed" ||
-      entry.session.ended_at === null
-    ) {
-      continue;
-    }
+    const { status, ended_at } = entry.session;
+    if (status !== "completed" || !ended_at) continue;
 
-    // Group by completion date, not start date.
-    const weekStart = getUtcWeekStart(
-      entry.session.ended_at,
-    );
+    const completed = new Date(ended_at);
+    if (!Number.isFinite(completed.getTime())) continue;
 
-    const week = sessionsByWeek.get(weekStart);
+    // Use the viewer's calendar day, including across local midnight.
+    const year = completed.getFullYear();
+    const month = String(completed.getMonth() + 1).padStart(2, "0");
+    const day = String(completed.getDate()).padStart(2, "0");
+    const date = `${year}-${month}-${day}`;
 
-    if (week) {
-      week.push(entry);
-    } else {
-      sessionsByWeek.set(weekStart, [entry]);
-    }
+    const group = sessionsByDay.get(date);
+    if (group) group.push(entry);
+    else sessionsByDay.set(date, [entry]);
   }
 
-  return [...sessionsByWeek.entries()]
-    .sort(([firstWeek], [secondWeek]) =>
-      firstWeek.localeCompare(secondWeek),
-    )
-    .map(([weekStart, week]) => {
-      const stats = calculateProgressStats(week);
-
+  return [...sessionsByDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, entries]) => {
+      const stats = calculateProgressStats(entries);
       return {
-        weekStart,
+        date,
         completedWorkouts: stats.completedWorkouts,
         totalSets: stats.totalSetsLogged,
         weightVolumeKg: stats.totalWeightVolumeKg,

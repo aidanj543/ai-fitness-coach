@@ -7,6 +7,8 @@ import { loginUser } from "../services/auth";
 import { ApiError } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
+import "./AuthPage.css";
+
 function LoginPage() {
   const { setToken } = useAuth();
   const navigate = useNavigate();
@@ -48,9 +50,19 @@ function LoginPage() {
   }
 
   return (
-    <section className="auth-page">
+    <main className="auth-page login-page">
       <div className="auth-card">
-        <h2>Welcome Back</h2>
+        <svg className="login-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <path
+            d="M7 25h9l5-14 7 26 5-12h8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </svg>
+        <h1>Welcome Back</h1>
         <p>Log in to your AI Fitness Coach account.</p>
 
         <form onSubmit={handleSubmit}>
@@ -103,7 +115,7 @@ function LoginPage() {
 
         <p>Need an account? <Link to="/register">Register</Link></p>
       </div>
-    </section>
+    </main>
   );
 }
 

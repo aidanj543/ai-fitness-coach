@@ -42,22 +42,24 @@ export default function WorkoutList({ workouts }: WorkoutListProps) {
 
   return (
     <div>
-      <label>
-        Sort by{" "}
-        <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOrder)}>
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="title">Title</option>
-        </select>
-      </label>
-      <label>
-        {" "}Filter by{" "}
-        <select value={filterBy} onChange={(event) => setFilterBy(event.target.value as WorkoutFilter)}>
-          <option value="all">All workouts</option>
-          <option value="ai">AI generated</option>
-          <option value="manual">Manual</option>
-        </select>
-      </label>
+      <div className="saved-workout-controls">
+        <label>
+          Sort by
+          <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOrder)}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title</option>
+          </select>
+        </label>
+        <label>
+          Filter by
+          <select value={filterBy} onChange={(event) => setFilterBy(event.target.value as WorkoutFilter)}>
+            <option value="all">All workouts</option>
+            <option value="ai">AI generated</option>
+            <option value="manual">Manual</option>
+          </select>
+        </label>
+      </div>
 
       {sortedWorkouts.length === 0 ? (
         <p role="status">No workouts match this filter.</p>

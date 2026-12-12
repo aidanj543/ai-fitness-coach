@@ -26,7 +26,7 @@ import {
   type ExerciseTrend,
 } from "../utils/exerciseTrends";
 import { calculateProgressStats, type ProgressStats } from "../utils/progressStats";
-import { calculateWeeklyProgress, type WeeklyProgress } from "../utils/progressTrends";
+import { calculateDailyProgress, type DailyProgress } from "../utils/progressTrends";
 import {
   calculateTrainingConsistency,
   type TrainingConsistencyStats,
@@ -39,7 +39,7 @@ type LoadState =
   | {
       status: "success";
       stats: ProgressStats;
-      weeklyProgress: WeeklyProgress[];
+      dailyProgress: DailyProgress[];
       exercisePerformance: ExercisePerformance[];
       exerciseTrends: ExerciseTrend[];
       trainingConsistency: TrainingConsistencyStats | null;
@@ -91,7 +91,7 @@ export default function ProgressPage() {
         if (active) {
           const stats = calculateProgressStats(sessionsWithLogs);
 
-          const weeklyProgress = calculateWeeklyProgress(
+          const dailyProgress = calculateDailyProgress(
             sessionsWithLogs,
           );
 
@@ -118,7 +118,7 @@ export default function ProgressPage() {
           setState({
             status: "success",
             stats,
-            weeklyProgress,
+            dailyProgress,
             exercisePerformance,
             exerciseTrends,
             trainingConsistency,
@@ -251,13 +251,13 @@ export default function ProgressPage() {
             <div className="progress-chart-grid">
               <div className="progress-chart-panel">
                 <WorkoutActivityChart
-                  data={state.weeklyProgress}
+                  data={state.dailyProgress}
                 />
               </div>
 
               <div className="progress-chart-panel">
                 <TrainingVolumeChart
-                  data={state.weeklyProgress}
+                  data={state.dailyProgress}
                 />
               </div>
             </div>

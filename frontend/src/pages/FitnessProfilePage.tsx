@@ -12,6 +12,7 @@ import type {
   FitnessProfileCreate,
   FitnessProfileResponse,
 } from "../types/fitnessProfile";
+import "./FitnessProfilePage.css";
 
 type ProfileState =
   | { status: "loading" }
@@ -89,9 +90,14 @@ export default function FitnessProfilePage() {
   }
 
   return (
-    <main>
-      <h1>Fitness Profile</h1>
-      <Link to="/dashboard">Back to Dashboard</Link>
+    <main className="fitness-profile">
+      <header>
+        <div>
+          <h1>Fitness Profile</h1>
+          <p>Choose your goals, training schedule, and equipment.</p>
+        </div>
+        <Link to="/dashboard">Back to Dashboard</Link>
+      </header>
       {state.status === "loading" && <p role="status">Loading your fitness profile…</p>}
       {state.status === "error" && (
         <>

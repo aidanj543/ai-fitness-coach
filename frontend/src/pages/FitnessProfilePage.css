@@ -1,0 +1,181 @@
+.fitness-profile {
+  --profile-accent: light-dark(#6328bc, #d4afff);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px) 56px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.fitness-profile header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at top right, #8044df, transparent 65%),
+    linear-gradient(115deg, #21133e, #452187);
+  color: #ede5ff;
+}
+
+.fitness-profile h1 {
+  margin: 0 0 8px;
+  color: white;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.12;
+  font-weight: 700;
+}
+
+.fitness-profile header a {
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 10px;
+  color: white;
+  background: rgb(255 255 255 / 10%);
+  text-decoration: none;
+}
+
+.fitness-profile header a:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+.fitness-profile form {
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.fitness-profile fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 20px;
+}
+
+.fitness-profile legend {
+  padding: 0 0 16px;
+  color: var(--text-h);
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+.fitness-profile label {
+  display: block;
+  color: var(--text-h);
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.fitness-profile :is(select, input[type="number"]) {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.fitness-profile fieldset fieldset {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.fitness-profile fieldset fieldset legend {
+  padding-bottom: 6px;
+}
+
+.fitness-profile #equipment-help {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+
+.fitness-profile fieldset fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.fitness-profile input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: #6930cb;
+  cursor: inherit;
+}
+
+.fitness-profile label:has(:checked) {
+  border-color: var(--profile-accent);
+  background: var(--accent-bg);
+  color: var(--profile-accent);
+}
+
+.fitness-profile button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: min(100%, 280px);
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  color: white;
+  background: #6930cb;
+  cursor: pointer;
+}
+
+.fitness-profile button:hover:enabled {
+  background: #5122a5;
+}
+
+.fitness-profile fieldset:disabled {
+  opacity: 0.8;
+}
+
+.fitness-profile :focus-visible {
+  outline: 3px solid var(--profile-accent);
+  outline-offset: 3px;
+}
+
+.fitness-profile header a:focus-visible {
+  outline-color: white;
+}
+
+.fitness-profile :is([role="status"], [role="alert"]) {
+  grid-column: 1 / -1;
+  padding: 14px 18px;
+  border-radius: 12px;
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.fitness-profile [role="alert"] {
+  color: light-dark(#a31b3c, #ffacbf);
+  background: rgb(218 40 80 / 10%);
+}
+
+@media (max-width: 650px) {
+  .fitness-profile form > fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fitness-profile button {
+    width: 100%;
+  }
+}
