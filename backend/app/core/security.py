@@ -26,6 +26,21 @@ except ValueError as exc:
 if len(secret_bytes) != 32:
     raise RuntimeError("JWT_SECRET_KEY must represent 32 bytes")
 
+if os.getenv("APP_ENV", "development").strip().lower() == "production":
+    known_example_keys = {
+        "0123456789abcdef" * 4,
+        "0" * 64,
+        "f" * 64,
+    }
+    if (
+        JWT_SECRET_KEY.lower() in known_example_keys
+        or len(set(secret_bytes)) == 1
+    ):
+        raise RuntimeError(
+            "Production JWT_SECRET_KEY must not use "
+            "a known example or repeated-byte secret"
+        )
+
 if ACCESS_TOKEN_EXPIRE_MINUTES <= 0:
     raise RuntimeError("Token expiration must be positive")
 

@@ -43,3 +43,45 @@ def get_ollama_settings() -> OllamaSettings:
         model=model,
         timeout_seconds=timeout,
     )
+
+
+@dataclass(frozen=True)
+class AppSettings:
+    environment: str
+    cors_origins: list[str]
+
+
+def get_app_settings() -> AppSettings:
+    environment = os.getenv(
+        "APP_ENV", "development"
+    ).strip().lower()
+
+    if environment not in {
+        "development",
+        "test",
+        "production",
+    }:
+        raise ValueError(
+            "APP_ENV must be development, test, or production"
+        )
+
+    default_origins = (
+        "http://localhost:5173,http://127.0.0.1:5173"
+        if environment != "production"
+        else ""
+    )
+
+    origins_value = os.getenv(
+        "CORS_ORIGINS", default_origins
+    )
+
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in origins_value.split(",")
+        if origin.strip()
+    ]
+
+    if environment == "production" and not any(origins):
+        raise ValueError("CORS_ORIGINS must be configured in production")
+
+    return AppSettings(environment=environment, cors_origins=origins)

@@ -27,6 +27,34 @@ ai-fitness-coach/
 └── docs/
 ```
 
+## Application environments
+
+The application supports development, test, and production
+configuration through environment variables.
+
+### Backend
+
+- `APP_ENV`: development, test, or production.
+- `CORS_ORIGINS`: Comma-separated allowed frontend origins.
+- `DATABASE_URL`: PostgreSQL connection URL.
+- `JWT_SECRET_KEY`: Random 32-byte secret encoded as 64 hex characters.
+- `ACCESS_TOKEN_EXPIRE_MINUTES`: JWT lifetime.
+- `OLLAMA_HOST`: Address of the Ollama server.
+- `OLLAMA_MODEL`: Configured local model.
+
+Production requires explicitly configured HTTPS CORS origins.
+The backend checks that the list is nonempty. Verify that each
+origin uses HTTPS before deploying.
+
+Do not commit actual credentials or production secrets.
+
+### Frontend
+
+`VITE_API_BASE_URL` controls the backend API address.
+
+The variable is embedded at build time and is publicly visible.
+It must contain a browser-accessible API URL.
+
 ## Environment setup
 
 ### Repository root: Docker Compose
