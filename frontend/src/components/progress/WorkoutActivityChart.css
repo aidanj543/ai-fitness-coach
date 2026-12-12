@@ -1,0 +1,36 @@
+.workout-activity-chart {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding: 0 0 0.5rem;
+  list-style: none;
+}
+
+.workout-activity-week {
+  flex: 1 0 7rem;
+  text-align: center;
+}
+
+.workout-activity-count {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.workout-activity-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 10rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.workout-activity-bar {
+  width: min(65%, 3rem);
+  background: var(--accent);
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.workout-activity-week time {
+  display: block;
+  margin-top: 0.5rem;
+}

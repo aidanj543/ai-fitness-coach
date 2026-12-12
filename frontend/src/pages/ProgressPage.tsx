@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import ProgressSummary from "../components/progress/ProgressSummary";
+import TrainingVolumeChart from "../components/progress/TrainingVolumeChart";
+import WorkoutActivityChart from "../components/progress/WorkoutActivityChart";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getExerciseLogs } from "../services/exerciseLogs";
 import { getWorkoutSessions } from "../services/workoutSessions";
 import { calculateProgressStats, type ProgressStats } from "../utils/progressStats";
+import { calculateWeeklyProgress, type WeeklyProgress } from "../utils/progressTrends";
 
 type LoadState =
   | { status: "loading" }
-  | { status: "success"; stats: ProgressStats }
+  | { status: "success"; stats: ProgressStats; weeklyProgress: WeeklyProgress[] }
   | { status: "error"; message: string };
 
 export default function ProgressPage() {
@@ -41,7 +44,9 @@ export default function ProgressPage() {
         );
 
         if (active) {
-          setState({ status: "success", stats: calculateProgressStats(sessionsWithLogs) });
+          const stats = calculateProgressStats(sessionsWithLogs);
+          const weeklyProgress = calculateWeeklyProgress(sessionsWithLogs);
+          setState({ status: "success", stats, weeklyProgress });
         }
       } catch (error: unknown) {
         if (!active) return;
@@ -82,7 +87,13 @@ export default function ProgressPage() {
           </button>
         </>
       )}
-      {state.status === "success" && <ProgressSummary stats={state.stats} />}
+      {state.status === "success" && (
+        <>
+          <ProgressSummary stats={state.stats} />
+          <WorkoutActivityChart data={state.weeklyProgress} />
+          <TrainingVolumeChart data={state.weeklyProgress} />
+        </>
+      )}
     </main>
   );
 }
