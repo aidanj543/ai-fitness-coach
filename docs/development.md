@@ -203,6 +203,54 @@ Use the test-database procedure above to apply the same migration to `fitness_co
 
 Manual plans and older saved plans may contain `NULL`. The AI generation endpoint continues to return `coaching`; saved-plan GET endpoints expose `coaching_explanation`.
 
+## Progress analytics
+
+Sprint 9 introduces frontend-based progress analysis using existing
+authenticated workout session and exercise log endpoints.
+
+### Data flow
+
+1. The Progress page loads workout sessions and the fitness profile.
+2. It fetches exercise logs for completed sessions.
+3. Pure TypeScript utilities calculate:
+   - Aggregate training statistics
+   - Weekly activity and training volume
+   - Per-exercise performance summaries
+   - Personal records and session comparisons
+   - Weekly goal progress and consistency streaks
+4. The coaching insights utility generates deterministic feedback.
+5. React components display the results.
+
+### Key files
+
+- `frontend/src/utils/exercisePerformance.ts`
+- `frontend/src/utils/exerciseTrends.ts`
+- `frontend/src/utils/trainingConsistency.ts`
+- `frontend/src/utils/coachingInsights.ts`
+- `frontend/src/pages/ProgressPage.tsx`
+
+### Calculation rules
+
+- Only completed sessions contribute to performance statistics.
+- Repetition and external-weight records are tracked separately.
+- Missing weight data is distinct from an explicitly logged 0 kg.
+- Weekly consistency uses Monday-based UTC calendar weeks.
+- Weekly goals use the user's current fitness profile setting.
+- Coaching insights summarize recorded performance without making
+  medical assessments or automatically prescribing heavier loads.
+
+### Limitations
+
+- Analytics are calculated in the frontend rather than persisted
+  in dedicated backend summary tables.
+- Exercise names are used to group performance records.
+- Comparisons do not account for technique, effort, recovery,
+  or differences in training intensity.
+- The current weekly goal is applied to historical consistency;
+  previous goal settings are not stored.
+- Workout counts represent completed sessions, not necessarily
+  distinct days of exercise.
+
 ## Workflow and CI
 
 The `.github/workflows/ci.yml` workflow runs on pushes to `main` and pull requests targeting `main`.

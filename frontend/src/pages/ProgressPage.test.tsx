@@ -7,6 +7,7 @@ import {
 import { MemoryRouter } from "react-router";
 import {
   afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -37,9 +38,19 @@ vi.mock("../services/fitnessProfiles", () => ({
   getMyFitnessProfile: vi.fn(),
 }));
 
+beforeEach(() => {
+  vi.mocked(useAuth).mockReset();
+
+  vi.mocked(useAuth).mockReturnValue({
+    token: null,
+    isAuthenticated: false,
+    setToken: vi.fn(),
+    logout: vi.fn(),
+  });
+});
+
 afterEach(() => {
   cleanup();
-  vi.mocked(useAuth).mockReset();
 });
 
 describe("ProgressPage layout", () => {
