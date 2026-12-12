@@ -11,12 +11,13 @@ interface WorkoutCardProps {
 }
 
 export default function WorkoutCard({ workout, coaching }: WorkoutCardProps) {
+  const activeCoaching = coaching ?? workout.coaching_explanation;
   const exercises = [...workout.planned_exercises].sort(
     (a, b) => a.exercise_order - b.exercise_order,
   );
 
   function getExplanation(exerciseOrder: number, exerciseName: string) {
-    return coaching?.exercises.find(
+    return activeCoaching?.exercises.find(
       (item) =>
         item.exercise_order === exerciseOrder &&
         item.exercise_name === exerciseName,
@@ -34,10 +35,10 @@ export default function WorkoutCard({ workout, coaching }: WorkoutCardProps) {
 
       <p>{exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}</p>
 
-      {coaching && (
+      {activeCoaching && (
         <section className="workout-coaching" aria-label="AI coaching summary">
           <h3>Your AI Coach</h3>
-          <p>{coaching.summary}</p>
+          <p>{activeCoaching.summary}</p>
         </section>
       )}
 

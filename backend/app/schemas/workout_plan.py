@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.coaching_explanation import WorkoutCoachingExplanation
+
 
 class PlannedExerciseCreate(BaseModel):
     exercise_name: str = Field(min_length=1, max_length=255)
@@ -48,3 +50,4 @@ class WorkoutPlanResponse(BaseModel):
     is_ai_generated: bool
     created_at: datetime
     planned_exercises: list[PlannedExerciseResponse]
+    coaching_explanation: WorkoutCoachingExplanation | None = None

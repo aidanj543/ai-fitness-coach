@@ -24,6 +24,7 @@ export interface WorkoutPlanResponse {
   is_ai_generated: boolean;
   created_at: string;
   planned_exercises: PlannedExerciseResponse[];
+  coaching_explanation: WorkoutCoachingExplanation | null;
 }
 
 export interface ExerciseCoachingExplanation {
