@@ -6,6 +6,9 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import WorkoutDetailPage from "./pages/WorkoutDetailPage";
 import { useAuth } from "./hooks/useAuth";
+import WorkoutSessionPage from "./pages/WorkoutSessionPage";
+import WorkoutHistoryPage from "./pages/WorkoutHistoryPage";
+import ProgressPage from "./pages/ProgressPage";
 
 function App() {
   const { isAuthenticated } = useAuth();
@@ -46,6 +49,30 @@ function App() {
         element={
           <ProtectedRoute>
             <WorkoutDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/sessions/:sessionId"
+        element={
+          <ProtectedRoute>
+            <WorkoutSessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workout-history"
+        element={
+          <ProtectedRoute>
+            <WorkoutHistoryPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/progress"
+        element={
+          <ProtectedRoute>
+            <ProgressPage />
           </ProtectedRoute>
         }
       />
