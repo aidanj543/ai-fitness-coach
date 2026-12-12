@@ -166,6 +166,7 @@ export default function DashboardPage() {
       <h1>AI Fitness Coach</h1>
       <h2>Dashboard</h2>
       <p>Welcome to your fitness dashboard!</p>
+      <Link to="/workout-history">Workout History</Link>
       {state.status === "loading" && <p role="status">Loading your fitness profile…</p>}
       {state.status === "missing" && (
         <section aria-labelledby="profile-setup-heading">

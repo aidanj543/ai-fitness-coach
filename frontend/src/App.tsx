@@ -7,7 +7,7 @@ import RegisterPage from "./pages/RegisterPage";
 import WorkoutDetailPage from "./pages/WorkoutDetailPage";
 import { useAuth } from "./hooks/useAuth";
 import WorkoutSessionPage from "./pages/WorkoutSessionPage";
-
+import WorkoutHistoryPage from "./pages/WorkoutHistoryPage";
 
 function App() {
   const { isAuthenticated } = useAuth();
@@ -56,6 +56,14 @@ function App() {
         element={
           <ProtectedRoute>
             <WorkoutSessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workout-history"
+        element={
+          <ProtectedRoute>
+            <WorkoutHistoryPage />
           </ProtectedRoute>
         }
       />
