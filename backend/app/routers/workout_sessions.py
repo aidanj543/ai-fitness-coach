@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -187,3 +188,33 @@ def create_exercise_log(
 
     db.refresh(log)
     return log
+
+
+@router.get(
+    "/{session_id}/exercise-logs",
+    response_model=list[ExerciseLogResponse],
+    status_code=status.HTTP_200_OK,
+)
+def list_exercise_logs(
+    session_id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> Sequence[ExerciseLog]:
+    owned_session_id = db.scalar(
+        select(WorkoutSession.id).where(
+            WorkoutSession.id == session_id,
+            WorkoutSession.user_id == current_user.id,
+        )
+    )
+    if owned_session_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workout session not found",
+        )
+
+    query = (
+        select(ExerciseLog)
+        .where(ExerciseLog.workout_session_id == owned_session_id)
+        .order_by(ExerciseLog.exercise_order, ExerciseLog.set_number)
+    )
+    return db.scalars(query).all()
