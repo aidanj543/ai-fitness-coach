@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import ExercisePerformanceSummary from "../components/progress/ExercisePerformanceSummary";
+import ExerciseTrends from "../components/progress/ExerciseTrends";
 import ProgressSummary from "../components/progress/ProgressSummary";
 import TrainingVolumeChart from "../components/progress/TrainingVolumeChart";
 import WorkoutActivityChart from "../components/progress/WorkoutActivityChart";
@@ -13,6 +14,10 @@ import {
   calculateExercisePerformance,
   type ExercisePerformance,
 } from "../utils/exercisePerformance";
+import {
+  calculateExerciseTrends,
+  type ExerciseTrend,
+} from "../utils/exerciseTrends";
 import { calculateProgressStats, type ProgressStats } from "../utils/progressStats";
 import { calculateWeeklyProgress, type WeeklyProgress } from "../utils/progressTrends";
 
@@ -23,6 +28,7 @@ type LoadState =
       stats: ProgressStats;
       weeklyProgress: WeeklyProgress[];
       exercisePerformance: ExercisePerformance[];
+      exerciseTrends: ExerciseTrend[];
     }
   | { status: "error"; message: string };
 
@@ -64,11 +70,16 @@ export default function ProgressPage() {
             sessionsWithLogs,
           );
 
+          const exerciseTrends = calculateExerciseTrends(
+            sessionsWithLogs,
+          );
+
           setState({
             status: "success",
             stats,
             weeklyProgress,
             exercisePerformance,
+            exerciseTrends,
           });
         }
       } catch (error: unknown) {
@@ -125,6 +136,8 @@ export default function ProgressPage() {
           <ExercisePerformanceSummary
             exercises={state.exercisePerformance}
           />
+
+          <ExerciseTrends trends={state.exerciseTrends} />
         </>
       )}
     </main>

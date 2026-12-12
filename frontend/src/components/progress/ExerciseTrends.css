@@ -1,0 +1,101 @@
+.exercise-trends {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: left;
+}
+
+.exercise-trends h2,
+.exercise-trends h3 {
+  color: var(--text-h);
+}
+
+.exercise-trends > p {
+  margin: 12px 0 20px;
+}
+
+.exercise-trends label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.exercise-trends select {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.exercise-trend-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.exercise-trend-stats article {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--accent-bg);
+}
+
+.exercise-trend-stats article h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.exercise-trend-stats strong {
+  color: var(--text-h);
+  font-size: 2rem;
+}
+
+.exercise-trend-changes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.exercise-trend-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.exercise-trend-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 540px;
+}
+
+.exercise-trend-table th,
+.exercise-trend-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.exercise-trend-table th {
+  color: var(--text-h);
+}
+
+@media (max-width: 600px) {
+  .exercise-trends {
+    padding: 16px;
+  }
+
+  .exercise-trend-stats {
+    grid-template-columns: 1fr;
+  }
+}
