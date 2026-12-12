@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 import pytest
@@ -110,3 +110,140 @@ def test_start_workout_session_with_invalid_uuid(client_and_session, workout_pla
     assert response.status_code == 422, response.text
     error, = response.json()["detail"]
     assert error["loc"] == ["body", "workout_plan_id"]
+
+
+@pytest.fixture
+def start_workout_session(client_and_session):
+    client, _ = client_and_session
+
+    def start(headers):
+        response = client.post("/workout-sessions", json={}, headers=headers)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return start
+
+
+def test_list_own_workout_sessions(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    first = start_workout_session(headers)
+    second = start_workout_session(headers)
+
+    response = client.get("/workout-sessions", headers=headers)
+
+    assert response.status_code == 200, response.text
+    sessions = response.json()
+    assert len(sessions) == 2
+    assert {item["id"]: item for item in sessions} == {
+        first["id"]: first,
+        second["id"]: second,
+    }
+
+
+def test_list_workout_sessions_when_empty(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get("/workout-sessions", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def test_list_workout_sessions_excludes_another_users_sessions(
+    client_and_session, workout_plan_owner, register_and_login, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    _, other_headers = register_and_login("otherworkoutsessionuser@example.com")
+    owned = start_workout_session(headers)
+    start_workout_session(other_headers)
+
+    response = client.get("/workout-sessions", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == [owned]
+
+
+def test_list_workout_sessions_sorts_newest_first(
+    client_and_session, workout_plan_owner
+):
+    client, db = client_and_session
+    user_id, headers = workout_plan_owner
+    oldest = WorkoutSession(
+        id=UUID(int=1),
+        user_id=UUID(user_id),
+        started_at=datetime(2025, 1, 1, tzinfo=timezone.utc),
+    )
+    newest = WorkoutSession(
+        id=UUID(int=2),
+        user_id=UUID(user_id),
+        started_at=datetime(2025, 1, 2, tzinfo=timezone.utc),
+    )
+    db.add_all([oldest, newest])
+    db.commit()
+
+    response = client.get("/workout-sessions", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert [item["id"] for item in response.json()] == [str(newest.id), str(oldest.id)]
+
+
+def test_get_owned_workout_session(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    owned = start_workout_session(headers)
+
+    response = client.get(f"/workout-sessions/{owned['id']}", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == owned
+
+
+def test_get_nonexistent_workout_session(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get(f"/workout-sessions/{uuid4()}", headers=headers)
+
+    assert response.status_code == 404, response.text
+
+
+def test_get_another_users_workout_session(
+    client_and_session, workout_plan_owner, register_and_login, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    _, other_headers = register_and_login("otherworkoutsessionuser@example.com")
+    other = start_workout_session(other_headers)
+
+    response = client.get(f"/workout-sessions/{other['id']}", headers=headers)
+
+    assert response.status_code == 404, response.text
+
+
+@pytest.mark.parametrize(
+    "path", ["/workout-sessions", f"/workout-sessions/{UUID(int=1)}"], ids=["list", "detail"]
+)
+def test_read_workout_sessions_without_jwt(client_and_session, path):
+    client, _ = client_and_session
+
+    response = client.get(path)
+
+    assert response.status_code == 401, response.text
+
+
+def test_get_workout_session_with_malformed_uuid(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get("/workout-sessions/not-a-uuid", headers=headers)
+
+    assert response.status_code == 422, response.text
+    error, = response.json()["detail"]
+    assert error["loc"] == ["path", "session_id"]
