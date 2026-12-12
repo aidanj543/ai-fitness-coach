@@ -555,3 +555,148 @@ def test_log_exercise_set_with_invalid_data(
     assert response.status_code == 422, response.text
     error, = response.json()["detail"]
     assert error["loc"] == ["body", "reps_completed"]
+
+
+def test_list_exercise_logs_with_one_set(
+    client_and_session, workout_plan_owner, start_workout_session,
+    exercise_log_payload, log_exercise_set,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    log_id = log_exercise_set(session_id, headers, exercise_log_payload)
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == [
+        {"id": log_id, "workout_session_id": session_id, **exercise_log_payload}
+    ]
+
+
+def test_list_exercise_logs_with_multiple_sets(
+    client_and_session, workout_plan_owner, start_workout_session,
+    exercise_log_payload, log_exercise_set,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    second_session_id = start_workout_session(headers)["id"]
+    log_exercise_set(second_session_id, headers, exercise_log_payload)
+    expected = []
+    for set_number in (1, 2):
+        payload = {**exercise_log_payload, "set_number": set_number}
+        log_id = log_exercise_set(session_id, headers, payload)
+        expected.append({"id": log_id, "workout_session_id": session_id, **payload})
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 200, response.text
+    logs = response.json()
+    assert len(logs) == len(expected)
+    assert {log["id"]: log for log in logs} == {log["id"]: log for log in expected}
+
+
+def test_list_exercise_logs_orders_by_exercise_then_set(
+    client_and_session, workout_plan_owner, start_workout_session,
+    exercise_log_payload, log_exercise_set,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    for exercise_order, set_number in [(2, 2), (1, 2), (2, 1), (1, 1)]:
+        payload = {
+            **exercise_log_payload,
+            "exercise_order": exercise_order,
+            "set_number": set_number,
+        }
+        log_exercise_set(session_id, headers, payload)
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert [(log["exercise_order"], log["set_number"]) for log in response.json()] == [
+        (1, 1), (1, 2), (2, 1), (2, 2)
+    ]
+
+
+def test_list_exercise_logs_when_empty(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+@pytest.mark.parametrize("finish_status", ["completed", "abandoned"])
+def test_list_exercise_logs_in_finished_session(
+    client_and_session, workout_plan_owner, start_workout_session,
+    exercise_log_payload, log_exercise_set, finish_status,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+    log_id = log_exercise_set(session_id, headers, exercise_log_payload)
+    finished = client.patch(
+        f"/workout-sessions/{session_id}/finish", json={"status": finish_status}, headers=headers
+    )
+    assert finished.status_code == 200, finished.text
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == [
+        {"id": log_id, "workout_session_id": session_id, **exercise_log_payload}
+    ]
+
+
+def test_list_exercise_logs_in_another_users_session(
+    client_and_session, workout_plan_owner, register_and_login, start_workout_session,
+    exercise_log_payload, log_exercise_set,
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    _, other_headers = register_and_login("otherworkoutsessionuser@example.com")
+    session_id = start_workout_session(other_headers)["id"]
+    log_exercise_set(session_id, other_headers, exercise_log_payload)
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs", headers=headers)
+
+    assert response.status_code == 404, response.text
+
+
+def test_list_exercise_logs_in_nonexistent_session(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get(f"/workout-sessions/{uuid4()}/exercise-logs", headers=headers)
+
+    assert response.status_code == 404, response.text
+
+
+def test_list_exercise_logs_without_authentication(
+    client_and_session, workout_plan_owner, start_workout_session
+):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+    session_id = start_workout_session(headers)["id"]
+
+    response = client.get(f"/workout-sessions/{session_id}/exercise-logs")
+
+    assert response.status_code == 401, response.text
+
+
+def test_list_exercise_logs_with_invalid_session_uuid(client_and_session, workout_plan_owner):
+    client, _ = client_and_session
+    _, headers = workout_plan_owner
+
+    response = client.get("/workout-sessions/not-a-uuid/exercise-logs", headers=headers)
+
+    assert response.status_code == 422, response.text
+    error, = response.json()["detail"]
+    assert error["loc"] == ["path", "session_id"]
