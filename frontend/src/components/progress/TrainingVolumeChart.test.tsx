@@ -5,8 +5,8 @@ import type { WeeklyProgress } from "../../utils/progressTrends";
 import TrainingVolumeChart from "./TrainingVolumeChart";
 
 const weeklyData: WeeklyProgress[] = [
-  { weekStart: "2026-11-30", completedWorkouts: 2, totalSets: 12, weightVolumeKg: 600 },
-  { weekStart: "2026-12-07", completedWorkouts: 4, totalSets: 24, weightVolumeKg: 1200 },
+  { weekStart: "2026-11-30", completedAt: ["2026-12-02T12:00:00Z"], completedWorkouts: 2, totalSets: 12, weightVolumeKg: 600 },
+  { weekStart: "2026-12-07", completedAt: ["2026-12-12T12:00:00Z"], completedWorkouts: 4, totalSets: 24, weightVolumeKg: 1200 },
 ];
 
 afterEach(cleanup);
@@ -17,9 +17,9 @@ describe("TrainingVolumeChart", () => {
 
     const weeks = screen.getAllByRole("listitem");
     expect(weeks).toHaveLength(2);
-    expect(within(weeks[0]).getByRole("time")).toHaveAttribute("datetime", "2026-11-30");
+    expect(within(weeks[0]).getByRole("time")).toHaveAttribute("datetime", "2026-12-02T12:00:00Z");
     expect(within(weeks[0]).getByText("600 kg")).toBeVisible();
-    expect(within(weeks[1]).getByRole("time")).toHaveAttribute("datetime", "2026-12-07");
+    expect(within(weeks[1]).getByRole("time")).toHaveAttribute("datetime", "2026-12-12T12:00:00Z");
     expect(within(weeks[1]).getByText(`${(1200).toLocaleString()} kg`)).toBeVisible();
   });
 

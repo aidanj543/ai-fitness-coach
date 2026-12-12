@@ -1,16 +1,10 @@
+import CompletionDates from "./CompletionDates";
 import type { WeeklyProgress } from "../../utils/progressTrends";
 import "./WorkoutActivityChart.css";
 
 interface TrainingVolumeChartProps {
   data: WeeklyProgress[];
 }
-
-const weekFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 const volumeFormatter = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
@@ -30,7 +24,7 @@ export default function TrainingVolumeChart({ data }: TrainingVolumeChartProps) 
         <p>Complete a workout to see your weekly training volume here.</p>
       ) : (
         <ul className="workout-activity-chart" aria-label="Weight volume by week">
-          {data.map(({ weekStart, weightVolumeKg }) => {
+          {data.map(({ weekStart, completedAt, weightVolumeKg }) => {
             const height = maxVolume === 0 ? 0 : (weightVolumeKg / maxVolume) * 100;
             return (
               <li className="workout-activity-week" key={weekStart}>
@@ -40,7 +34,7 @@ export default function TrainingVolumeChart({ data }: TrainingVolumeChartProps) 
                 <div className="workout-activity-track" aria-hidden="true">
                   <div className="workout-activity-bar" style={{ height: `${height}%` }} />
                 </div>
-                <time dateTime={weekStart}>{weekFormatter.format(new Date(weekStart))}</time>
+                <CompletionDates timestamps={completedAt} />
               </li>
             );
           })}

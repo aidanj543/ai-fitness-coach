@@ -51,6 +51,7 @@ describe("calculateWeeklyProgress", () => {
     ).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-08T12:30:00.000Z"],
         completedWorkouts: 1,
         totalSets: 0,
         weightVolumeKg: 0,
@@ -67,6 +68,7 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress(sessions)).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T12:30:00.000Z", "2025-01-12T12:30:00.000Z"],
         completedWorkouts: 2,
         totalSets: 2,
         weightVolumeKg: 220,
@@ -83,12 +85,14 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress(sessions)).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T12:30:00.000Z"],
         completedWorkouts: 1,
         totalSets: 0,
         weightVolumeKg: 0,
       },
       {
         weekStart: "2025-01-20",
+        completedAt: ["2025-01-20T12:30:00.000Z"],
         completedWorkouts: 1,
         totalSets: 0,
         weightVolumeKg: 0,
@@ -116,6 +120,7 @@ describe("calculateWeeklyProgress", () => {
       expect(calculateWeeklyProgress(sessions)).toEqual([
         {
           weekStart: "2025-01-06",
+          completedAt: ["2025-01-06T12:30:00.000Z"],
           completedWorkouts: 1,
           totalSets: 0,
           weightVolumeKg: 0,
@@ -135,6 +140,7 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress(sessions)).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T12:30:00.000Z"],
         completedWorkouts: 1,
         totalSets: 2,
         weightVolumeKg: 0,
@@ -153,6 +159,7 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress(sessions)).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T12:30:00.000Z"],
         completedWorkouts: 1,
         totalSets: 2,
         weightVolumeKg: 25.04,
@@ -171,6 +178,7 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress([session])).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T00:20:00Z"],
         completedWorkouts: 1,
         totalSets: 1,
         weightVolumeKg: 200,
@@ -194,6 +202,7 @@ describe("calculateWeeklyProgress", () => {
     expect(calculateWeeklyProgress(sessions)).toEqual([
       {
         weekStart: "2025-01-06",
+        completedAt: ["2025-01-06T00:29:59.000Z", "2025-01-06T00:30:00.000Z"],
         completedWorkouts: 2,
         totalSets: 2,
         weightVolumeKg: 220,

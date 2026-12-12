@@ -6,6 +6,7 @@ import {
 
 export interface WeeklyProgress {
   weekStart: string;
+  completedAt: string[];
   completedWorkouts: number;
   totalSets: number;
   weightVolumeKg: number;
@@ -63,6 +64,10 @@ export function calculateWeeklyProgress(
 
       return {
         weekStart,
+        completedAt: week
+          .map(({ session }) => session.ended_at)
+          .filter((timestamp): timestamp is string => timestamp !== null)
+          .sort((a, b) => Date.parse(a) - Date.parse(b)),
         completedWorkouts: stats.completedWorkouts,
         totalSets: stats.totalSetsLogged,
         weightVolumeKg: stats.totalWeightVolumeKg,

@@ -80,6 +80,7 @@ export default function TrainingConsistency({ stats }: Props) {
             key={week.weekStart}
           >
             <time dateTime={week.weekStart}>
+              Week of{" "}
               {weekFormatter.format(
                 new Date(`${week.weekStart}T00:00:00Z`),
               )}

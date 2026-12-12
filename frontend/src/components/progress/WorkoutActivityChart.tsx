@@ -1,16 +1,10 @@
+import CompletionDates from "./CompletionDates";
 import type { WeeklyProgress } from "../../utils/progressTrends";
 import "./WorkoutActivityChart.css";
 
 interface WorkoutActivityChartProps {
   data: WeeklyProgress[];
 }
-
-const weekFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export default function WorkoutActivityChart({ data }: WorkoutActivityChartProps) {
   const maxWorkouts = data.reduce(
@@ -25,7 +19,7 @@ export default function WorkoutActivityChart({ data }: WorkoutActivityChartProps
         <p>Complete a workout to see your weekly activity here.</p>
       ) : (
         <ul className="workout-activity-chart" aria-label="Completed workouts by week">
-          {data.map(({ weekStart, completedWorkouts }) => (
+          {data.map(({ weekStart, completedAt, completedWorkouts }) => (
             <li className="workout-activity-week" key={weekStart}>
               <span className="workout-activity-count">{completedWorkouts}</span>
               <div className="workout-activity-track" aria-hidden="true">
@@ -34,7 +28,7 @@ export default function WorkoutActivityChart({ data }: WorkoutActivityChartProps
                   style={{ height: `${(completedWorkouts / maxWorkouts) * 100}%` }}
                 />
               </div>
-              <time dateTime={weekStart}>{weekFormatter.format(new Date(weekStart))}</time>
+              <CompletionDates timestamps={completedAt} />
             </li>
           ))}
         </ul>
