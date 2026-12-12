@@ -1,0 +1,167 @@
+.progress-dashboard {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.progress-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.progress-header h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.progress-header p {
+  max-width: 620px;
+  line-height: 1.6;
+}
+
+.progress-back-link {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text-h);
+}
+
+.progress-back-link:hover {
+  border-color: var(--accent);
+}
+
+/* Section navigation */
+
+.progress-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.progress-navigation a {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.85rem;
+  color: var(--text-h);
+}
+
+.progress-navigation a:hover {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.progress-navigation a:focus-visible,
+.progress-dashboard button:focus-visible,
+.progress-back-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Main sections */
+
+.progress-section {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 32px;
+  scroll-margin-top: 24px;
+}
+
+.progress-section > h2 {
+  margin: 0 0 18px;
+  color: var(--text-h);
+}
+
+.progress-section > .coaching-insights,
+.progress-section > .training-consistency,
+.progress-section > .exercise-trends {
+  margin-top: 0;
+}
+
+/* Charts */
+
+.progress-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.progress-chart-panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.progress-chart-panel h2 {
+  margin-bottom: 16px;
+}
+
+/* Exercise details */
+
+.progress-exercise-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.progress-exercise-content > .exercise-trends {
+  margin-top: 0;
+}
+
+/* General feedback */
+
+.progress-error,
+.progress-empty-state {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.progress-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .progress-dashboard {
+    padding: 20px 14px 40px;
+  }
+
+  .progress-header {
+    flex-direction: column;
+  }
+
+  .progress-back-link {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .progress-navigation a {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .progress-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-chart-panel {
+    padding: 16px;
+  }
+}

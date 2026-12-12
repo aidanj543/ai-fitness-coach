@@ -32,6 +32,8 @@ import {
   type TrainingConsistencyStats,
 } from "../utils/trainingConsistency";
 
+import "./ProgressPage.css";
+
 type LoadState =
   | { status: "loading" }
   | {
@@ -149,55 +151,137 @@ export default function ProgressPage() {
   }, [token, logout, navigate, attempt]);
 
   return (
-    <main>
-      <h1>Progress</h1>
-      <Link to="/dashboard">Back to Dashboard</Link>
+    <main className="progress-dashboard">
+      <header className="progress-header">
+        <div>
+          <h1>Fitness Progress</h1>
+          <p>
+            Review your training activity, personal
+            records, and performance trends.
+          </p>
+        </div>
 
-      {state.status === "loading" && <p role="status">Loading your progress...</p>}
+        <Link to="/dashboard" className="progress-back-link">
+          Back to Dashboard
+        </Link>
+      </header>
+
+      {state.status === "loading" && (
+        <p role="status">Loading your progress...</p>
+      )}
+
       {state.status === "error" && (
-        <>
+        <section className="progress-error">
           <p role="alert">{state.message}</p>
-          <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>
+
+          <button
+            type="button"
+            onClick={() =>
+              setAttempt((previous) => previous + 1)
+            }
+          >
             Retry
           </button>
-        </>
+        </section>
       )}
+
       {state.status === "success" && (
         <>
-          <ProgressSummary stats={state.stats} />
+          <nav
+            className="progress-navigation"
+            aria-label="Progress sections"
+          >
+            <a href="#progress-overview">Overview</a>
+            <a href="#progress-insights">Coaching Insights</a>
+            <a href="#progress-consistency">Weekly Goals</a>
+            <a href="#progress-activity">Activity</a>
+            <a href="#progress-exercises">Exercise Records</a>
+          </nav>
 
-          {state.trainingConsistency ? (
-            <TrainingConsistency
-              stats={state.trainingConsistency}
+          <section
+            id="progress-overview"
+            className="progress-section"
+            aria-label="Progress overview"
+          >
+            <ProgressSummary stats={state.stats} />
+          </section>
+
+          <section
+            id="progress-insights"
+            className="progress-section"
+            aria-label="Personalized coaching"
+          >
+            <CoachingInsights
+              insights={state.coachingInsights}
             />
-          ) : (
-            <section aria-label="Training goal setup">
-              <h2>Weekly Training Goal</h2>
-              <p>
-                Set up your fitness profile to track
-                your weekly workout goal.
-              </p>
-              <Link to="/profile">Set Up Fitness Profile</Link>
-            </section>
-          )}
+          </section>
 
-          <CoachingInsights
-            insights={state.coachingInsights}
-          />
+          <section
+            id="progress-consistency"
+            className="progress-section"
+            aria-label="Weekly training goals"
+          >
+            {state.trainingConsistency ? (
+              <TrainingConsistency
+                stats={state.trainingConsistency}
+              />
+            ) : (
+              <div className="progress-empty-state">
+                <h2>Weekly Training Goal</h2>
+                <p>
+                  Set up your fitness profile to track
+                  your weekly workout goal.
+                </p>
+                <Link to="/profile">
+                  Set Up Fitness Profile
+                </Link>
+              </div>
+            )}
+          </section>
 
-          <WorkoutActivityChart
-            data={state.weeklyProgress}
-          />
+          <section
+            id="progress-activity"
+            className="progress-section"
+            aria-labelledby="progress-activity-heading"
+          >
+            <h2 id="progress-activity-heading">
+              Training Activity
+            </h2>
 
-          <TrainingVolumeChart
-            data={state.weeklyProgress}
-          />
+            <div className="progress-chart-grid">
+              <div className="progress-chart-panel">
+                <WorkoutActivityChart
+                  data={state.weeklyProgress}
+                />
+              </div>
 
-          <ExercisePerformanceSummary
-            exercises={state.exercisePerformance}
-          />
+              <div className="progress-chart-panel">
+                <TrainingVolumeChart
+                  data={state.weeklyProgress}
+                />
+              </div>
+            </div>
+          </section>
 
-          <ExerciseTrends trends={state.exerciseTrends} />
+          <section
+            id="progress-exercises"
+            className="progress-section"
+            aria-labelledby="progress-exercises-heading"
+          >
+            <h2 id="progress-exercises-heading">
+              Exercise Records
+            </h2>
+
+            <div className="progress-exercise-content">
+              <ExercisePerformanceSummary
+                exercises={state.exercisePerformance}
+              />
+
+              <ExerciseTrends
+                trends={state.exerciseTrends}
+              />
+            </div>
+          </section>
         </>
       )}
     </main>
