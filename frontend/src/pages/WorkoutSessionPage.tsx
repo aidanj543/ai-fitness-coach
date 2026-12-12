@@ -1,15 +1,15 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import ExerciseLogForm from "../components/workouts/ExerciseLogForm";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
-import { getWorkoutSession } from "../services/workoutSessions";
+import { finishWorkoutSession, getWorkoutSession } from "../services/workoutSessions";
 import { getExerciseLogs } from "../services/exerciseLogs";
 import { getWorkoutPlan } from "../services/workouts";
 
-import type { WorkoutSessionResponse } from "../types/workoutSession";
+import type { WorkoutSessionFinish, WorkoutSessionResponse } from "../types/workoutSession";
 import type { ExerciseLogResponse } from "../types/exerciseLog";
 import type { WorkoutPlanResponse } from "../types/workout";
 
@@ -225,6 +225,11 @@ export default function WorkoutSessionPage() {
   });
 
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState("");
+  const [confirmAction, setConfirmAction] =
+    useState<WorkoutSessionFinish["status"] | null>(null);
+  const finishingRef = useRef(false);
 
   useEffect(() => {
     if (!token || !sessionId) {
@@ -352,6 +357,64 @@ export default function WorkoutSessionPage() {
     navigate("/login", { replace: true });
   }
 
+  async function handleFinishWorkout(
+    finishStatus: WorkoutSessionFinish["status"],
+  ) {
+    if (
+      !token ||
+      !sessionId ||
+      finishingRef.current ||
+      loadState.status !== "success" ||
+      loadState.data.session.status !== "in_progress"
+    ) {
+      return;
+    }
+
+    finishingRef.current = true;
+    setFinishing(true);
+    setFinishError("");
+
+    try {
+      const updatedSession = await finishWorkoutSession(token, sessionId, {
+        status: finishStatus,
+      });
+
+      setLoadState((previous) => {
+        if (
+          previous.status !== "success" ||
+          previous.data.session.id !== updatedSession.id
+        ) {
+          return previous;
+        }
+
+        return {
+          status: "success",
+          data: { ...previous.data, session: updatedSession },
+        };
+      });
+      setConfirmAction(null);
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      if (error instanceof ApiError && error.status === 409) {
+        setFinishError("This workout has already ended. Reload the session.");
+        return;
+      }
+
+      setFinishError(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to finish this workout. Please try again.",
+      );
+    } finally {
+      finishingRef.current = false;
+      setFinishing(false);
+    }
+  }
+
   if (!sessionId) {
     return (
       <main>
@@ -443,6 +506,58 @@ export default function WorkoutSessionPage() {
           </p>
 
           <UnplannedExercises logs={logs} />
+        </section>
+      )}
+
+      {session.status === "in_progress" && (
+        <section aria-labelledby="finish-workout-heading">
+          <h2 id="finish-workout-heading">Finish Your Workout</h2>
+
+          {confirmAction === null ? (
+            <div>
+              <button
+                type="button"
+                disabled={finishing}
+                onClick={() => setConfirmAction("completed")}
+              >
+                Complete Workout
+              </button>
+
+              <button
+                type="button"
+                disabled={finishing}
+                onClick={() => setConfirmAction("abandoned")}
+              >
+                Abandon Workout
+              </button>
+            </div>
+          ) : (
+            <div>
+              <p>
+                {confirmAction === "completed"
+                  ? "Are you sure you want to complete this workout?"
+                  : "Are you sure you want to abandon this workout?"}
+              </p>
+
+              <button
+                type="button"
+                disabled={finishing}
+                onClick={() => void handleFinishWorkout(confirmAction)}
+              >
+                {finishing ? "Finishing Workout..." : "Confirm"}
+              </button>
+
+              <button
+                type="button"
+                disabled={finishing}
+                onClick={() => setConfirmAction(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
+          {finishError && <p role="alert">{finishError}</p>}
         </section>
       )}
 
