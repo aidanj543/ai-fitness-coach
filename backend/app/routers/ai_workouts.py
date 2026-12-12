@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from ollama import Client
 from pydantic import ValidationError
@@ -20,6 +22,8 @@ from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPer
 from app.services.workout_progression_adjuster import WorkoutProgressionAdjuster
 from app.services.workout_validator import WorkoutValidator
 from app.core.config import get_ollama_settings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/ai-workouts",
@@ -124,6 +128,16 @@ def generate_ai_workout(
             detail=str(last_validation_error) if last_validation_error else "Invalid generated workout",
         ) from last_validation_error
 
+    # Prepare explanations before committing so a failure cannot create a saved plan.
+    try:
+        coaching = CoachingExplanationService().explain(validated_workout, context)
+    except Exception as exc:
+        logger.exception("Failed to prepare coaching explanations")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not prepare workout coaching",
+        ) from exc
+
     try:
         saved_workout = WorkoutPersistenceService().save_generated_workout(
             db, user_id, validated_workout
@@ -134,7 +148,6 @@ def generate_ai_workout(
             detail=str(exc),
         ) from exc
 
-    coaching = CoachingExplanationService().explain(validated_workout, context)
     saved_response = WorkoutPlanResponse.model_validate(saved_workout)
     return AIWorkoutGenerationResponse(
         **saved_response.model_dump(),

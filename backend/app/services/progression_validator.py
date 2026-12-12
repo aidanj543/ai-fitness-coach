@@ -19,6 +19,7 @@ class ProgressionValidator:
         context: WorkoutGenerationContext,
     ) -> dict[str, dict[str, int]]:
         limits: dict[str, dict[str, int]] = {}
+        seen_exercises: set[str] = set()
         sessions = sorted(
             context.workout_history.workouts,
             key=lambda session: session.ended_at,
@@ -31,7 +32,11 @@ class ProgressionValidator:
                 grouped.setdefault(name, []).append(log.reps_completed)
 
             for name, reps in grouped.items():
-                if name in limits or all(value == 0 for value in reps):
+                if name in seen_exercises:
+                    continue
+                seen_exercises.add(name)
+
+                if not reps or all(value == 0 for value in reps):
                     continue
                 limits[name] = {
                     "max_sets": len(reps) + self.max_additional_sets,

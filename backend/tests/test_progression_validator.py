@@ -142,6 +142,16 @@ def test_handles_partial_zero_repetition_history():
         ProgressionValidator().validate(workout, context)
 
 
+def test_limits_do_not_fall_back_when_latest_session_has_zero_reps():
+    context = make_context([12, 12, 10])
+    latest = make_context([0, 0, 0]).workout_history.workouts[0]
+    latest.started_at += timedelta(days=1)
+    latest.ended_at += timedelta(days=1)
+    context.workout_history.workouts.append(latest)
+
+    assert ProgressionValidator().get_progression_limits(context) == {}
+
+
 def test_matches_exercise_names_case_insensitively():
     context = make_context([10, 10, 10])
     workout = make_workout(3, 20)
