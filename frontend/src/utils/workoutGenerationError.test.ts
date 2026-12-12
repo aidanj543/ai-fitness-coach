@@ -30,6 +30,15 @@ describe("getWorkoutGenerationError", () => {
     expect(getWorkoutGenerationError(error)).toContain("server encountered a problem");
   });
 
+  it("warns that a timed-out workout may still be saved", () => {
+    const message = getWorkoutGenerationError(
+      new ApiError(408, "Request timed out"),
+    );
+
+    expect(message).toContain("timed out");
+    expect(message).toContain("saved workouts");
+  });
+
   it("handles unexpected errors safely", () => {
     expect(getWorkoutGenerationError(new Error("Unexpected failure"))).toContain(
       "unexpected error",
