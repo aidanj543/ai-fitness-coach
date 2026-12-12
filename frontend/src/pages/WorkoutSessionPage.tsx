@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import ExerciseLogForm from "../components/workouts/ExerciseLogForm";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getWorkoutSession } from "../services/workoutSessions";
@@ -72,11 +73,17 @@ function RecordedSets({
 }
 
 function PlannedWorkout({
+  session,
   plan,
   logs,
+  onSaved,
+  onUnauthorized,
 }: {
+  session: WorkoutSessionResponse;
   plan: WorkoutPlanResponse;
   logs: ExerciseLogResponse[];
+  onSaved: (log: ExerciseLogResponse) => void;
+  onUnauthorized: () => void;
 }) {
   const exercises = [...plan.planned_exercises].sort(
     (a, b) => a.exercise_order - b.exercise_order,
@@ -115,6 +122,17 @@ function PlannedWorkout({
             </p>
 
             <RecordedSets logs={exerciseLogs} />
+            {session.status === "in_progress" && (
+              <ExerciseLogForm
+                key={session.id}
+                sessionId={session.id}
+                exerciseName={exercise.exercise_name}
+                exerciseOrder={exercise.exercise_order}
+                existingLogs={exerciseLogs}
+                onSaved={onSaved}
+                onUnauthorized={onUnauthorized}
+              />
+            )}
           </article>
         );
       })}
@@ -313,6 +331,27 @@ export default function WorkoutSessionPage() {
     setLoadAttempt((attempt) => attempt + 1);
   }
 
+  function handleLogSaved(log: ExerciseLogResponse) {
+    setLoadState((current) => {
+      if (
+        current.status !== "success" ||
+        current.data.session.id !== log.workout_session_id
+      ) {
+        return current;
+      }
+
+      return {
+        status: "success",
+        data: { ...current.data, logs: [...current.data.logs, log] },
+      };
+    });
+  }
+
+  function handleUnauthorized() {
+    logout();
+    navigate("/login", { replace: true });
+  }
+
   if (!sessionId) {
     return (
       <main>
@@ -385,7 +424,13 @@ export default function WorkoutSessionPage() {
       </section>
 
       {plan ? (
-        <PlannedWorkout plan={plan} logs={logs} />
+        <PlannedWorkout
+          session={session}
+          plan={plan}
+          logs={logs}
+          onSaved={handleLogSaved}
+          onUnauthorized={handleUnauthorized}
+        />
       ) : (
         <section aria-labelledby="unplanned-heading">
           <h2 id="unplanned-heading">
@@ -399,13 +444,6 @@ export default function WorkoutSessionPage() {
 
           <UnplannedExercises logs={logs} />
         </section>
-      )}
-
-      {session.status === "in_progress" && (
-        <p>
-          This workout is still in progress.
-          Exercise logging will be added next.
-        </p>
       )}
 
       {session.status === "completed" && (
