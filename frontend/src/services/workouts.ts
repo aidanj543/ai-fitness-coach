@@ -1,10 +1,13 @@
 import { apiRequest } from "./api";
-import type { WorkoutPlanResponse } from "../types/workout";
+import type {
+  AIWorkoutGenerationResponse,
+  WorkoutPlanResponse,
+} from "../types/workout";
 
 export function generateWorkout(
   token: string,
-): Promise<WorkoutPlanResponse> {
-  return apiRequest<WorkoutPlanResponse>("/ai-workouts/generate", {
+): Promise<AIWorkoutGenerationResponse> {
+  return apiRequest<AIWorkoutGenerationResponse>("/ai-workouts/generate", {
     method: "POST",
     token,
   });

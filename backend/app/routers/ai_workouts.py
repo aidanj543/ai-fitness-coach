@@ -17,6 +17,7 @@ from app.services.progression_validator import ProgressionValidator
 from app.services.workout_generator import WorkoutGeneratorService
 from app.services.workout_history_context import WorkoutHistoryContextService
 from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPersistenceService
+from app.services.workout_progression_adjuster import WorkoutProgressionAdjuster
 from app.services.workout_validator import WorkoutValidator
 from app.core.config import get_ollama_settings
 
@@ -111,6 +112,7 @@ def generate_ai_workout(
 
         try:
             workout = workout_validator.validate(workout, context)
+            workout = WorkoutProgressionAdjuster().adjust(workout, context)
             validated_workout = progression_validator.validate(workout, context)
             break
         except ValueError as exc:

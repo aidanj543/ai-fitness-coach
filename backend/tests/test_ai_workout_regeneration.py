@@ -53,8 +53,8 @@ def test_second_attempt_saves_only_the_valid_workout(
     client, db = client_and_session
     user_id, headers = owner_with_profile
     if rejection == "progression":
-        add_recorded_workout(db, user_id)
-        rejected = make_workout("Bodyweight Squat", sets=6)
+        add_recorded_workout(db, user_id, reps_completed=0)
+        rejected = make_workout("Bodyweight Squat")
     else:
         rejected = make_workout("Unknown exercise")
     accepted = make_workout("Glute Bridge")

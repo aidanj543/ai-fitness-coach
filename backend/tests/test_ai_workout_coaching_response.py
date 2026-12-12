@@ -86,7 +86,7 @@ def test_generation_returns_coaching_for_the_accepted_retry(
         ],
     )
     rejected = accepted.model_copy(deep=True)
-    rejected.planned_exercises[0].number_of_sets = 6
+    rejected.planned_exercises[0].exercise_name = "Dumbbell Curl"
     workout_provider.generate_workout.side_effect = [rejected, accepted]
 
     response = client.post(GENERATE_URL, headers=headers)

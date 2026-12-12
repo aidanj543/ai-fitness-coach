@@ -10,6 +10,7 @@ from app.schemas.ai_workout import (
     GeneratedWorkout,
     WorkoutGenerationContext,
 )
+from app.services.progression_validator import ProgressionValidator
 
 
 class WorkoutGenerationError(Exception):
@@ -60,6 +61,16 @@ class OllamaWorkoutProvider:
             instructions += (
                 " Use only these exact exercise names: "
                 f"{json.dumps(allowed_exercises)}."
+            )
+
+        progression_limits = ProgressionValidator().get_progression_limits(context)
+        if progression_limits:
+            instructions += (
+                " The following are strict maximum sets and reps "
+                "for exercises with recorded history. "
+                "Never exceed these limits. They are ceilings, "
+                "not progression targets. "
+                f"{json.dumps(progression_limits)}."
             )
 
         try:

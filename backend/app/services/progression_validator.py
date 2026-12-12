@@ -14,6 +14,31 @@ class ProgressionValidator:
         self.max_additional_sets = max_additional_sets
         self.max_additional_reps = max_additional_reps
 
+    def get_progression_limits(
+        self,
+        context: WorkoutGenerationContext,
+    ) -> dict[str, dict[str, int]]:
+        limits: dict[str, dict[str, int]] = {}
+        sessions = sorted(
+            context.workout_history.workouts,
+            key=lambda session: session.ended_at,
+            reverse=True,
+        )
+        for session in sessions:
+            grouped: dict[str, list[int]] = {}
+            for log in session.exercises:
+                name = log.exercise_name.strip().casefold()
+                grouped.setdefault(name, []).append(log.reps_completed)
+
+            for name, reps in grouped.items():
+                if name in limits or all(value == 0 for value in reps):
+                    continue
+                limits[name] = {
+                    "max_sets": len(reps) + self.max_additional_sets,
+                    "max_reps": int(median_low(reps)) + self.max_additional_reps,
+                }
+        return limits
+
     def validate(
         self,
         workout: GeneratedWorkout,

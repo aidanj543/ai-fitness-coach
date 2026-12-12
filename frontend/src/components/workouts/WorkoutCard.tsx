@@ -1,15 +1,27 @@
-import type { WorkoutPlanResponse } from "../../types/workout";
+import type {
+  WorkoutCoachingExplanation,
+  WorkoutPlanResponse,
+} from "../../types/workout";
 
 import "./WorkoutCard.css";
 
 interface WorkoutCardProps {
   workout: WorkoutPlanResponse;
+  coaching?: WorkoutCoachingExplanation;
 }
 
-export default function WorkoutCard({ workout }: WorkoutCardProps) {
+export default function WorkoutCard({ workout, coaching }: WorkoutCardProps) {
   const exercises = [...workout.planned_exercises].sort(
     (a, b) => a.exercise_order - b.exercise_order,
   );
+
+  function getExplanation(exerciseOrder: number, exerciseName: string) {
+    return coaching?.exercises.find(
+      (item) =>
+        item.exercise_order === exerciseOrder &&
+        item.exercise_name === exerciseName,
+    );
+  }
 
   return (
     <article className="workout-card">
@@ -22,18 +34,35 @@ export default function WorkoutCard({ workout }: WorkoutCardProps) {
 
       <p>{exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}</p>
 
+      {coaching && (
+        <section className="workout-coaching" aria-label="AI coaching summary">
+          <h3>Your AI Coach</h3>
+          <p>{coaching.summary}</p>
+        </section>
+      )}
+
       <ol className="exercise-list">
-        {exercises.map((exercise) => (
-          <li key={exercise.id} className="exercise-item">
-            <div>
-              <h3>{exercise.exercise_name}</h3>
-              <p>
-                {exercise.number_of_sets} sets ×{" "}
-                {exercise.number_of_reps} reps
-              </p>
-            </div>
-          </li>
-        ))}
+        {exercises.map((exercise) => {
+          const explanation = getExplanation(exercise.exercise_order, exercise.exercise_name);
+
+          return (
+            <li key={exercise.id} className="exercise-item">
+              <div>
+                <h3>{exercise.exercise_name}</h3>
+                <p>
+                  {exercise.number_of_sets} sets ×{" "}
+                  {exercise.number_of_reps} reps
+                </p>
+                {explanation && (
+                  <div className="exercise-coaching">
+                    <h4>Why this exercise?</h4>
+                    <p>{explanation.explanation}</p>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </article>
   );

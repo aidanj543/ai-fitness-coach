@@ -178,3 +178,32 @@ def test_provider_instructs_conservative_progression(fake_client, context):
     assert "gradual progression" in system_prompt
     assert "When completed reps drop across sets" in system_prompt
     assert "avoid automatically increasing the workload" in system_prompt
+
+
+def test_provider_includes_progression_limits(fake_client, context):
+    started = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
+    context.workout_history = WorkoutHistoryContext(
+        workouts=[
+            CompletedWorkoutHistoryEntry(
+                session_id=uuid4(),
+                started_at=started,
+                ended_at=started + timedelta(minutes=30),
+                exercises=[
+                    ExerciseHistoryEntry(
+                        exercise_name="Goblet Squat",
+                        exercise_order=1,
+                        set_number=1,
+                        reps_completed=12,
+                        weight_kg="20.00",
+                    ),
+                ],
+            ),
+        ],
+    )
+
+    OllamaWorkoutProvider(fake_client).generate_workout(context)
+
+    system_prompt = fake_client.chat.call_args.kwargs["messages"][0]["content"]
+    assert '"max_sets": 2' in system_prompt
+    assert '"max_reps": 14' in system_prompt
+    assert "Never exceed these limits" in system_prompt

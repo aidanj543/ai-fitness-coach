@@ -15,7 +15,8 @@ STARTED_AT = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
 
 
 def add_recorded_workout(
-    db, user_id, *, started_at=STARTED_AT, status="completed", exercise_name="Bodyweight Squat"
+    db, user_id, *, started_at=STARTED_AT, status="completed",
+    exercise_name="Bodyweight Squat", reps_completed=12,
 ):
     workout_session = WorkoutSession(
         user_id=UUID(user_id),
@@ -32,7 +33,7 @@ def add_recorded_workout(
                 exercise_name=exercise_name,
                 exercise_order=1,
                 set_number=set_number,
-                reps_completed=12,
+                reps_completed=reps_completed,
                 weight_kg=None,
             )
         )
@@ -179,20 +180,29 @@ def test_generation_with_history_still_rejects_unavailable_equipment(
     assert db.scalars(select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))).all() == []
 
 
-def test_generation_rejects_excessive_set_progression(
+def test_generation_caps_excessive_progression_before_saving(
     client_and_session, owner_with_profile, workout_provider
 ):
     client, db = client_and_session
     user_id, headers = owner_with_profile
     add_recorded_workout(db, user_id)
-    workout_provider.generate_workout.return_value.planned_exercises[0].number_of_sets = 6
+    original = workout_provider.generate_workout.return_value.planned_exercises[0]
+    original.number_of_sets = 6
+    original.number_of_reps = 20
 
     response = client.post(GENERATE_URL, headers=headers)
 
-    assert response.status_code == 422, response.text
-    assert "Excessive set progression" in response.json()["detail"]
-    assert workout_provider.generate_workout.call_count == 2
-    saved_plans = db.scalars(
-        select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))
+    assert response.status_code == 201, response.text
+    workout_provider.generate_workout.assert_called_once()
+    result = response.json()
+    adjusted = result["planned_exercises"][0]
+    assert (adjusted["number_of_sets"], adjusted["number_of_reps"]) == (4, 14)
+    assert (original.number_of_sets, original.number_of_reps) == (6, 20)
+    assert "plans 4 sets of 14 reps" in result["coaching"]["exercises"][0]["explanation"]
+    plan, = db.scalars(
+        select(WorkoutPlan).where(WorkoutPlan.user_id == UUID(user_id))
     ).all()
-    assert saved_plans == []
+    assert plan.id == UUID(result["id"])
+    saved = db.get(PlannedExercise, UUID(adjusted["id"]), populate_existing=True)
+    assert saved is not None
+    assert (saved.number_of_sets, saved.number_of_reps) == (4, 14)
