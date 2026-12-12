@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.ai_workout import WorkoutGenerationContext
 from app.schemas.workout_plan import WorkoutPlanResponse
 from app.services.ollama_workout_provider import OllamaWorkoutProvider, WorkoutGenerationError
+from app.services.progression_validator import ProgressionValidator
 from app.services.workout_generator import WorkoutGeneratorService
 from app.services.workout_history_context import WorkoutHistoryContextService
 from app.services.workout_persistence import WorkoutPersistenceError, WorkoutPersistenceService
@@ -98,6 +99,7 @@ def generate_ai_workout(
 
     try:
         workout = WorkoutValidator(EXERCISE_CATALOG).validate(workout, context)
+        workout = ProgressionValidator().validate(workout, context)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 

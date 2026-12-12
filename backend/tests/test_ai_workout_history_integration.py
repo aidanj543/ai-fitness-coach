@@ -25,16 +25,17 @@ def add_recorded_workout(
     )
     db.add(workout_session)
     db.flush()
-    db.add(
-        ExerciseLog(
-            workout_session_id=workout_session.id,
-            exercise_name=exercise_name,
-            exercise_order=1,
-            set_number=1,
-            reps_completed=12,
-            weight_kg=None,
+    for set_number in range(1, 4):
+        db.add(
+            ExerciseLog(
+                workout_session_id=workout_session.id,
+                exercise_name=exercise_name,
+                exercise_order=1,
+                set_number=set_number,
+                reps_completed=12,
+                weight_kg=None,
+            )
         )
-    )
     db.flush()
     return workout_session
 
@@ -48,7 +49,8 @@ def test_retrieves_recorded_workout_for_generation(client_and_session, workout_p
 
     recorded_workout, = history.workouts
     assert recorded_workout.session_id == workout_session.id
-    exercise, = recorded_workout.exercises
+    assert len(recorded_workout.exercises) == 3
+    exercise = recorded_workout.exercises[0]
     assert exercise.exercise_name == "Bodyweight Squat"
     assert exercise.reps_completed == 12
     assert exercise.weight_kg is None
@@ -84,7 +86,8 @@ def test_generation_receives_completed_workout_and_persists_valid_plan(
     assert recorded.session_id == completed.id
     assert recorded.started_at == completed.started_at
     assert recorded.ended_at == completed.ended_at
-    exercise, = recorded.exercises
+    assert len(recorded.exercises) == 3
+    exercise = recorded.exercises[0]
     assert exercise.exercise_name == "Bodyweight Squat"
     assert exercise.reps_completed == 12
     assert exercise.weight_kg is None
@@ -149,7 +152,11 @@ def test_generation_excludes_abandoned_and_other_users_workouts(
     context = workout_provider.generate_workout.call_args.args[0]
     recorded, = context.workout_history.workouts
     assert recorded.session_id == completed.id
-    assert [exercise.exercise_name for exercise in recorded.exercises] == ["Bodyweight Squat"]
+    assert len(recorded.exercises) == 3
+    assert all(
+        exercise.exercise_name == "Bodyweight Squat"
+        for exercise in recorded.exercises
+    )
 
 
 def test_generation_with_history_still_rejects_unavailable_equipment(
@@ -170,3 +177,21 @@ def test_generation_with_history_still_rejects_unavailable_equipment(
     context = workout_provider.generate_workout.call_args.args[0]
     assert [workout.session_id for workout in context.workout_history.workouts] == [completed.id]
     assert db.scalars(select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))).all() == []
+
+
+def test_generation_rejects_excessive_set_progression(
+    client_and_session, owner_with_profile, workout_provider
+):
+    client, db = client_and_session
+    user_id, headers = owner_with_profile
+    add_recorded_workout(db, user_id)
+    workout_provider.generate_workout.return_value.planned_exercises[0].number_of_sets = 6
+
+    response = client.post(GENERATE_URL, headers=headers)
+
+    assert response.status_code == 422, response.text
+    assert "Excessive set progression" in response.json()["detail"]
+    saved_plans = db.scalars(
+        select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))
+    ).all()
+    assert saved_plans == []
