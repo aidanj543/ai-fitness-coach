@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 
+from app.services.workout_history_context import WorkoutHistoryContext
+
 from .fitness_profile import ExperienceLevel, FitnessGoal
 
 
@@ -42,3 +44,5 @@ class WorkoutGenerationContext(BaseModel):
     session_minutes: int = Field(ge=1, le=300)
 
     equipment_available: list[str] = Field(default_factory=list)
+
+    workout_history: WorkoutHistoryContext = Field(default_factory=WorkoutHistoryContext)

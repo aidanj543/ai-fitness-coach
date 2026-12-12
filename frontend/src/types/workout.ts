@@ -25,3 +25,18 @@ export interface WorkoutPlanResponse {
   created_at: string;
   planned_exercises: PlannedExerciseResponse[];
 }
+
+export interface ExerciseCoachingExplanation {
+  exercise_name: string;
+  exercise_order: number;
+  explanation: string;
+}
+
+export interface WorkoutCoachingExplanation {
+  summary: string;
+  exercises: ExerciseCoachingExplanation[];
+}
+
+export interface AIWorkoutGenerationResponse extends WorkoutPlanResponse {
+  coaching: WorkoutCoachingExplanation;
+}

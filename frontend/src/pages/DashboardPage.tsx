@@ -7,7 +7,10 @@ import { ApiError } from "../services/api";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
 import { generateWorkout, getWorkoutPlans } from "../services/workouts";
 import type { FitnessProfileResponse } from "../types/fitnessProfile";
-import type { WorkoutPlanResponse } from "../types/workout";
+import type {
+  AIWorkoutGenerationResponse,
+  WorkoutPlanResponse,
+} from "../types/workout";
 
 type ProfileState =
   | { status: "loading" }
@@ -28,7 +31,7 @@ export default function DashboardPage() {
   const [generating, setGenerating] = useState(false);
   const generationInProgress = useRef(false);
   const [generatedWorkout, setGeneratedWorkout] =
-    useState<WorkoutPlanResponse | null>(null);
+    useState<AIWorkoutGenerationResponse | null>(null);
   const [generationError, setGenerationError] = useState("");
   const [savedWorkouts, setSavedWorkouts] = useState<WorkoutPlanResponse[]>([]);
   const [loadingWorkouts, setLoadingWorkouts] = useState(true);
@@ -226,7 +229,10 @@ export default function DashboardPage() {
                   Your workout was generated and saved successfully!
                 </p>
 
-                <WorkoutCard workout={generatedWorkout} />
+                <WorkoutCard
+                  workout={generatedWorkout}
+                  coaching={generatedWorkout.coaching}
+                />
               </section>
             )}
           </div>

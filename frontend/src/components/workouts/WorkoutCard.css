@@ -67,3 +67,48 @@
     flex-direction: column;
   }
 }
+
+/* AI Coaching Summary */
+
+.workout-coaching {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  border: 1px solid var(--border);
+}
+
+.workout-coaching h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.workout-coaching p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+/* Exercise-specific Coaching */
+
+.exercise-coaching {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.exercise-coaching h4 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.exercise-coaching p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text);
+}
