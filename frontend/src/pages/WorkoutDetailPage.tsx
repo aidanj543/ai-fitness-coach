@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import WorkoutCard from "../components/workouts/WorkoutCard";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
+import { startWorkoutSession } from "../services/workoutSessions";
 import { getWorkoutPlan } from "../services/workouts";
 import type { WorkoutPlanResponse } from "../types/workout";
 
@@ -18,6 +19,9 @@ export default function WorkoutDetailPage() {
   const navigate = useNavigate();
 
   const [result, setResult] = useState<WorkoutResult | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
+  const startingRef = useRef(false);
   const currentResult =
     result?.token === token && result.planId === planId ? result : null;
 
@@ -57,6 +61,39 @@ export default function WorkoutDetailPage() {
     };
   }, [token, planId, logout, navigate]);
 
+  async function handleStartWorkout() {
+    if (!token || !planId || startingRef.current) {
+      return;
+    }
+
+    startingRef.current = true;
+    setStarting(true);
+    setStartError("");
+
+    try {
+      const session = await startWorkoutSession(token, {
+        workout_plan_id: planId,
+      });
+
+      navigate(`/sessions/${session.id}`);
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      setStartError(
+        err instanceof ApiError
+          ? err.message
+          : "Unable to start workout. Please try again.",
+      );
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  }
+
   return (
     <main>
       <h1>Workout Details</h1>
@@ -68,7 +105,13 @@ export default function WorkoutDetailPage() {
       ) : "error" in currentResult ? (
         <p role="alert">{currentResult.error}</p>
       ) : (
-        <WorkoutCard workout={currentResult.workout} />
+        <>
+          <WorkoutCard workout={currentResult.workout} />
+          <button type="button" onClick={handleStartWorkout} disabled={starting}>
+            {starting ? "Starting Workout..." : "Start Workout"}
+          </button>
+          {startError && <p role="alert">{startError}</p>}
+        </>
       )}
     </main>
   );
