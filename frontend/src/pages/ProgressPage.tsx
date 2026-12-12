@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import ExercisePerformanceSummary from "../components/progress/ExercisePerformanceSummary";
 import ProgressSummary from "../components/progress/ProgressSummary";
 import TrainingVolumeChart from "../components/progress/TrainingVolumeChart";
 import WorkoutActivityChart from "../components/progress/WorkoutActivityChart";
@@ -8,12 +9,21 @@ import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { getExerciseLogs } from "../services/exerciseLogs";
 import { getWorkoutSessions } from "../services/workoutSessions";
+import {
+  calculateExercisePerformance,
+  type ExercisePerformance,
+} from "../utils/exercisePerformance";
 import { calculateProgressStats, type ProgressStats } from "../utils/progressStats";
 import { calculateWeeklyProgress, type WeeklyProgress } from "../utils/progressTrends";
 
 type LoadState =
   | { status: "loading" }
-  | { status: "success"; stats: ProgressStats; weeklyProgress: WeeklyProgress[] }
+  | {
+      status: "success";
+      stats: ProgressStats;
+      weeklyProgress: WeeklyProgress[];
+      exercisePerformance: ExercisePerformance[];
+    }
   | { status: "error"; message: string };
 
 export default function ProgressPage() {
@@ -45,8 +55,21 @@ export default function ProgressPage() {
 
         if (active) {
           const stats = calculateProgressStats(sessionsWithLogs);
-          const weeklyProgress = calculateWeeklyProgress(sessionsWithLogs);
-          setState({ status: "success", stats, weeklyProgress });
+
+          const weeklyProgress = calculateWeeklyProgress(
+            sessionsWithLogs,
+          );
+
+          const exercisePerformance = calculateExercisePerformance(
+            sessionsWithLogs,
+          );
+
+          setState({
+            status: "success",
+            stats,
+            weeklyProgress,
+            exercisePerformance,
+          });
         }
       } catch (error: unknown) {
         if (!active) return;
@@ -90,8 +113,18 @@ export default function ProgressPage() {
       {state.status === "success" && (
         <>
           <ProgressSummary stats={state.stats} />
-          <WorkoutActivityChart data={state.weeklyProgress} />
-          <TrainingVolumeChart data={state.weeklyProgress} />
+
+          <WorkoutActivityChart
+            data={state.weeklyProgress}
+          />
+
+          <TrainingVolumeChart
+            data={state.weeklyProgress}
+          />
+
+          <ExercisePerformanceSummary
+            exercises={state.exercisePerformance}
+          />
         </>
       )}
     </main>

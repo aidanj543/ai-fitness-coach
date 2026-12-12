@@ -1,0 +1,47 @@
+.exercise-performance-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 280px), 1fr)
+  );
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.exercise-performance-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  text-align: left;
+}
+
+.exercise-performance-card h3 {
+  margin: 0 0 16px;
+  color: var(--text-h);
+}
+
+.exercise-performance-card dl {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.exercise-performance-card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.exercise-performance-card dt {
+  color: var(--text);
+}
+
+.exercise-performance-card dd {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 600;
+  text-align: right;
+}
