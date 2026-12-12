@@ -38,6 +38,7 @@ EXERCISE_CATALOG = {
     "Barbell Squat": frozenset({"barbell", "squat rack"}),
 }
 
+MAX_GENERATION_ATTEMPTS = 2
 
 
 def get_workout_generator() -> WorkoutGeneratorService:
@@ -88,22 +89,38 @@ def generate_ai_workout(
         workout_history=workout_history,
     )
 
-    try:
-        workout = generator.generate(context)
-    except WorkoutGenerationError as exc:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="AI workout generation is temporarily unavailable") from exc
-    except ValidationError as exc:
+    workout_validator = WorkoutValidator(EXERCISE_CATALOG)
+    progression_validator = ProgressionValidator()
+    validated_workout = None
+    last_validation_error = None
+    for _ in range(MAX_GENERATION_ATTEMPTS):
+        try:
+            workout = generator.generate(context)
+        except WorkoutGenerationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="AI workout generation is temporarily unavailable",
+            ) from exc
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Invalid generated workout",
+            ) from exc
+
+        try:
+            workout = workout_validator.validate(workout, context)
+            validated_workout = progression_validator.validate(workout, context)
+            break
+        except ValueError as exc:
+            last_validation_error = exc
+
+    if validated_workout is None:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid generated workout"
-        ) from exc
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(last_validation_error) if last_validation_error else "Invalid generated workout",
+        ) from last_validation_error
 
     try:
-        workout = WorkoutValidator(EXERCISE_CATALOG).validate(workout, context)
-        workout = ProgressionValidator().validate(workout, context)
-    except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
-
-    try:
-        return WorkoutPersistenceService().save_generated_workout(db, user_id, workout)
+        return WorkoutPersistenceService().save_generated_workout(db, user_id, validated_workout)
     except WorkoutPersistenceError as exc:
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)) from exc

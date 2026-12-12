@@ -173,7 +173,7 @@ def test_generation_with_history_still_rejects_unavailable_equipment(
 
     assert response.status_code == 422, response.text
     assert response.json()["detail"] == "Required equipment unavailable for: Dumbbell Curl"
-    workout_provider.generate_workout.assert_called_once()
+    assert workout_provider.generate_workout.call_count == 2
     context = workout_provider.generate_workout.call_args.args[0]
     assert [workout.session_id for workout in context.workout_history.workouts] == [completed.id]
     assert db.scalars(select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))).all() == []
@@ -191,6 +191,7 @@ def test_generation_rejects_excessive_set_progression(
 
     assert response.status_code == 422, response.text
     assert "Excessive set progression" in response.json()["detail"]
+    assert workout_provider.generate_workout.call_count == 2
     saved_plans = db.scalars(
         select(WorkoutPlan.id).where(WorkoutPlan.user_id == UUID(user_id))
     ).all()
