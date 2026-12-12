@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import CoachingInsights from "../components/progress/CoachingInsights";
 import ExercisePerformanceSummary from "../components/progress/ExercisePerformanceSummary";
 import ExerciseTrends from "../components/progress/ExerciseTrends";
 import ProgressSummary from "../components/progress/ProgressSummary";
@@ -12,6 +13,10 @@ import { ApiError } from "../services/api";
 import { getExerciseLogs } from "../services/exerciseLogs";
 import { getMyFitnessProfile } from "../services/fitnessProfiles";
 import { getWorkoutSessions } from "../services/workoutSessions";
+import {
+  generateCoachingInsights,
+  type CoachingInsight,
+} from "../utils/coachingInsights";
 import {
   calculateExercisePerformance,
   type ExercisePerformance,
@@ -36,6 +41,7 @@ type LoadState =
       exercisePerformance: ExercisePerformance[];
       exerciseTrends: ExerciseTrend[];
       trainingConsistency: TrainingConsistencyStats | null;
+      coachingInsights: CoachingInsight[];
     }
   | { status: "error"; message: string };
 
@@ -102,6 +108,11 @@ export default function ProgressPage() {
               )
             : null;
 
+          const coachingInsights = generateCoachingInsights(
+            exerciseTrends,
+            trainingConsistency,
+          );
+
           setState({
             status: "success",
             stats,
@@ -109,6 +120,7 @@ export default function ProgressPage() {
             exercisePerformance,
             exerciseTrends,
             trainingConsistency,
+            coachingInsights,
           });
         }
       } catch (error: unknown) {
@@ -168,6 +180,10 @@ export default function ProgressPage() {
               <Link to="/profile">Set Up Fitness Profile</Link>
             </section>
           )}
+
+          <CoachingInsights
+            insights={state.coachingInsights}
+          />
 
           <WorkoutActivityChart
             data={state.weeklyProgress}
