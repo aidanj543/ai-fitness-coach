@@ -1,0 +1,100 @@
+#root .site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 25px 0;
+  text-align: left;
+  color: var(--text-h);
+}
+
+#root .site-header :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border: none;
+  border-radius: 12px;
+  background: #6930cb;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#root .site-header :is(a, button):hover { text-decoration: underline }
+#root .site-header .brand {
+  gap: 12px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  letter-spacing: -.9px;
+}
+
+#root .site-header nav { display: flex; gap: 12px }
+#root .site-header nav a:first-child { background: none; color: inherit }
+
+.eyebrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #e2caff;
+  font: bold 12px Arial, sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 3px;
+  background: #c49aff;
+}
+
+.page-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--accent-bg);
+}
+
+.page-banner .trail {
+  position: absolute;
+  right: 0;
+  height: 100%;
+}
+
+.page-banner > div {
+  position: relative;
+  padding: 40px 5%;
+  width: 54%;
+}
+
+.page-banner h1 {
+  margin: 14px 0 0;
+  color: var(--text-h);
+  font-size: clamp(32px, 4.6vw, 60px);
+  letter-spacing: -.061em;
+  line-height: 1.05;
+}
+
+.page-banner p { margin-top: 12px; font-size: 18px }
+:is(.dashboard, .workout-history, .progress-dashboard) .page-heading { margin-bottom: 24px }
+
+@media (max-width: 900px) {
+  .page-banner .trail { right: -9% }
+  .page-banner > div { background: linear-gradient(90deg, var(--accent-bg) 85%, transparent) }
+}
+
+@media (max-width: 760px) {
+  #root .site-header { padding: 18px 0; gap: 6px }
+  #root .site-header .brand { font-size: 16px; gap: 6px }
+  #root .site-header img { width: 28px }
+  #root .site-header nav { gap: 2px }
+  #root .site-header :is(a, button) { font-size: 14px; padding: 8px }
+  .page-banner > div { width: auto; padding: 24px 6%; background: none }
+  .page-banner .trail { display: none }
+  .page-banner p { font-size: 16px }
+}

@@ -1,0 +1,59 @@
+.welcome {
+  width:calc(100% - 48px);margin:0 auto 60px;text-align:left;color:var(--text-h);
+  --purple: light-dark(#6328bc, #d4afff);
+  --banner: radial-gradient(ellipse at top right, #8044df, transparent 65%), linear-gradient(115deg, #21133e, #452187);
+  font:16px/1.5 var(--sans);letter-spacing:0;
+  .actions,& a,& h2,& h3 {display:flex;align-items:center;gap:12px}
+  & a {color:inherit;text-decoration:none;font-weight:700;justify-content:center;padding:11px 22px;border-radius:12px}
+  & a:hover {text-decoration:underline}
+  & :focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+  .intro :focus-visible {outline-color:white}
+  .intro {position:relative;overflow:hidden;border-radius:20px;color:white;background:var(--banner);display:flex;align-items:center;min-height:clamp(450px,41vw,520px)}
+  .trail {position:absolute;right:0;height:100%;mask-image:linear-gradient(90deg,transparent 12%,black 52%)}
+  .intro>div {position:relative;padding:44px 5%;width:47%}
+  & h1,& h2,& h3 {font-family:inherit;font-weight:700;color:inherit}
+  & h1 {font-size:clamp(38px,4.6vw,57px);letter-spacing:-.061em;line-height:1.02;margin:20px 0}
+  & em {color:#dab6ff;font-style:normal}
+  & p {color:var(--text)}
+  .intro p {color:#ede5ff;font-size:18px;max-width:430px}
+  .actions {margin-top:30px;flex-wrap:wrap}
+  .actions a {padding:14px 26px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 55%)}
+  .actions .solid {background:white;color:#5122a5;box-shadow:none}
+  .actions span {font-size:24px;line-height:1}
+  & h2 {font-size:30px;letter-spacing:-1.2px;margin:36px 0 20px}
+  & h2 span {font-size:12px;letter-spacing:.2px;border-radius:20px;background:var(--accent-bg);padding:6px 11px;color:var(--purple)}
+  .panels {display:grid;grid-template-columns:1.6fr 1fr;gap:22px}
+  & article {padding:26px;border-radius:22px;background:var(--bg);border:1px solid var(--border)}
+  & h3 {margin:0;font-size:21px;letter-spacing:-.6px}
+  .days {display:flex;gap:8px;margin:18px 0}
+  & button {display:grid;justify-items:center;gap:8px;flex:1;padding:12px 0;border:0;border-radius:12px;background:var(--accent-bg);color:inherit;font-weight:bold;cursor:pointer}
+  & button:hover {outline:1px solid}
+  & button[aria-pressed=true] {background:#6930cb;color:white}
+  & article:last-child {background:var(--banner);color:white;display:flex;flex-direction:column;gap:18px}
+  & article:last-child p {color:#ede5ff;font-size:18px}
+  & article svg:not(button svg),& article a {color:#e5caff}
+  & article a {align-self:start;padding:0;margin-top:auto}
+  @media(max-width:1100px){
+    .trail {right:-10%}
+    .intro p {font-size:16px}
+  }
+  @media(max-width:950px){
+    .trail {right:-18%;mask-image:linear-gradient(90deg,transparent 32%,black 65%)}
+    .intro>div {width:49%}
+    .panels {grid-template-columns:1fr}
+    .actions a {padding:12px 14px}
+  }
+  @media(max-width:760px){
+    width:calc(100% - 28px);
+
+    .intro>div {background:none;width:auto;padding:32px 6% 0}
+    .trail {position:static;width:100%;height:auto;display:block;order:2;mask-image:linear-gradient(transparent,#000 23%)}
+    .intro {display:flex;flex-direction:column;align-items:stretch}
+    & h1 {font-size:clamp(32px,9vw,52px)}
+    .actions {margin-top:20px;font-size:14px}
+    & h2 {font-size:23px;gap:8px}
+    & article {padding:18px}
+    .days {gap:4px}
+    & button {font-size:11px}
+  }
+}
