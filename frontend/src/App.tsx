@@ -1,3 +1,4 @@
+import WelcomePage from "./pages/WelcomePage";
 import { Navigate, Route, Routes } from "react-router";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
@@ -12,7 +13,7 @@ import ProgressPage from "./pages/ProgressPage";
 
 function App() {
   const { isAuthenticated } = useAuth();
-  const homePath = isAuthenticated ? "/dashboard" : "/login";
+  const homePath = isAuthenticated ? "/dashboard" : "/";
 
   return (
     <Routes>
@@ -76,7 +77,7 @@ function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="/" element={<Navigate to={homePath} replace />} />
+      <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <WelcomePage />} />
       <Route path="*" element={<Navigate to={homePath} replace />} />
     </Routes>
   );
